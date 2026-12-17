@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "ATÖLYE360",
+    "slug": "atolye360",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.atolye360.workshop",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#102B46"
+      }
+    },
+    "androidNavigationBar": {
+      "backgroundColor": "#071B30",
+      "barStyle": "light-content",
+      "enforceContrast": false
+    }
+  }
+}
