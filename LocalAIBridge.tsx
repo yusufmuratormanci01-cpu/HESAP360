@@ -116,7 +116,7 @@ export default function LocalAIBridge({ projects, root }: Props) {
         if (!safePath(path)) throw new Error('Güvenli olmayan dosya yolu reddedildi: ' + path);
         if (seen.has(path)) throw new Error('Pakette yinelenen dosya yolu var: ' + path);
         if (typeof item.content !== 'string') throw new Error(path + ' dosyasının content alanı metin olmalı.');
-        const bytes = new TextEncoder().encode(item.content).length;
+        const bytes = unescape(encodeURIComponent(item.content)).length;
         if (bytes > MAX_FILE_BYTES) throw new Error(path + ' dosyası 512 KB sınırını aşıyor.');
         total += bytes;
         if (total > MAX_TOTAL_BYTES) throw new Error('Değişiklik paketi 4 MB sınırını aşıyor.');
