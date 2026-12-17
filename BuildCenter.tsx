@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View, Platform } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, Pressable, StyleSheet, Text, View, Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
@@ -91,6 +91,21 @@ function utf8Bytes(value: string) {
 }
 function safeArtifactName(value: string) {
   return value.replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'') || 'atolye360-output.apk';
+}
+
+const RAIN_COLUMNS = ['010101101001','101001011010','001101010110','110010101001','010110010101','101101001010','001011010110','110101001011','011010110100','100101101001'];
+
+function MatrixRain() {
+  const drops = useRef(RAIN_COLUMNS.map((_,i)=>new Animated.Value(-220 - (i%4)*90))).current;
+  useEffect(() => {
+    const loops = drops.map((drop,i) => Animated.loop(Animated.sequence([
+      Animated.timing(drop,{toValue:520 + (i%3)*100,duration:5200 + (i%5)*1100,useNativeDriver:true}),
+      Animated.timing(drop,{toValue:-220,duration:0,useNativeDriver:true})
+    ])));
+    loops.forEach(loop=>loop.start());
+    return ()=>loops.forEach(loop=>loop.stop());
+  },[drops]);
+  return <View pointerEvents="none" style={s.rainLayer}>{drops.map((drop,i)=><Animated.Text key={i} style={[s.rainColumn,{left:`${i*10+1}%`,transform:[{translateY:drop}]}]}>{(RAIN_COLUMNS[i]+'\\n').repeat(9)}</Animated.Text>)}</View>;
 }
 
 export default function BuildCenter({ projects, root }: Props) {
@@ -313,7 +328,7 @@ export default function BuildCenter({ projects, root }: Props) {
   return (
     <View style={s.wrap}>
       <View style={s.hero}>
-        <Text style={s.eyebrow}>◈ ATÖLYE360 · MATRIX BUILD SYSTEM</Text>
+        <Text style={s.eyebrow}>◈ ATÖLYE360 · MATRIX BUILD SYSTEM</Text>\n        <Text style={s.heroCode}>01001000 01000001 01000011 01001011</Text>
         <Text style={s.title}>Android derleme merkezi</Text>
         <Text style={s.body}>Projeni telefonda kontrol et, derleme paketini Termux yerel motoruna gönder ve oluşan APK dosyasını yeniden ATÖLYE360 içine al.</Text>
       </View>
@@ -365,12 +380,12 @@ export default function BuildCenter({ projects, root }: Props) {
   );
 }
 const s = StyleSheet.create({
-  wrap:{padding:16,paddingBottom:32,gap:13,backgroundColor:'#020905',flexGrow:1},
-  hero:{backgroundColor:'#061D0C',borderRadius:18,padding:18,borderWidth:1,borderColor:'#087A2A',gap:8},
+  wrap:{padding:16,paddingBottom:32,gap:13,backgroundColor:'#010603',flexGrow:1,overflow:'hidden'},\n  rainLayer:{...StyleSheet.absoluteFillObject,overflow:'hidden',opacity:0.20},\n  rainColumn:{position:'absolute',top:0,color:'#00FF66',fontSize:12,lineHeight:18,fontFamily:Platform.OS === 'android' ? 'monospace' : 'Courier',fontWeight:'700'},\n  hudTop:{flexDirection:'row',justifyContent:'space-between',borderBottomWidth:1,borderColor:'#00A83B',paddingBottom:7,marginBottom:5},\n  hudText:{color:'#00FF66',fontSize:8,fontWeight:'900',letterSpacing:1},\n  heroCode:{color:'#00FF66',fontSize:8,fontFamily:Platform.OS === 'android' ? 'monospace' : 'Courier',opacity:0.75,letterSpacing:1},
+  hero:{backgroundColor:'rgba(2,20,8,0.94)',borderRadius:4,padding:18,borderWidth:1,borderColor:'#00FF66',borderLeftWidth:3,borderRightWidth:3,gap:8,shadowColor:'#00FF66',shadowOpacity:0.3,shadowRadius:14,elevation:7},
   eyebrow:{color:'#00FF66',fontSize:10,fontWeight:'900',letterSpacing:1.4},
   title:{color:'#E8FFED',fontSize:23,fontWeight:'900',letterSpacing:0.5},
   body:{color:'#8ABF96',fontSize:11,lineHeight:17},
-  card:{backgroundColor:'#04150B',borderRadius:16,padding:15,borderWidth:1,borderColor:'#0A3B18',gap:10},
+  card:{backgroundColor:'rgba(2,15,7,0.97)',borderRadius:5,padding:15,borderWidth:1,borderColor:'#087A2A',borderLeftWidth:2,gap:10,shadowColor:'#00FF66',shadowOpacity:0.12,shadowRadius:8,elevation:3},
   label:{color:'#D8E7F3',fontSize:12,fontWeight:'800'},
   option:{borderWidth:1,borderColor:'#34536D',borderRadius:9,padding:10},
   selected:{borderColor:'#00FF66',backgroundColor:'#153B58'},
@@ -384,7 +399,7 @@ const s = StyleSheet.create({
   disabled:{opacity:0.45},
   report:{backgroundColor:'#020B06',borderRadius:10,padding:12,gap:6},
   reportTitle:{color:'#FFF',fontSize:13,fontWeight:'900'},
-  consoleCard:{backgroundColor:'#010803',borderRadius:12,padding:13,borderWidth:1,borderColor:'#00FF66',gap:8,shadowColor:'#00FF66',shadowOpacity:0.18,shadowRadius:10,elevation:4},
+  consoleCard:{backgroundColor:'rgba(0,8,3,0.98)',borderRadius:3,padding:13,borderWidth:1,borderColor:'#00FF66',borderLeftWidth:3,gap:8,shadowColor:'#00FF66',shadowOpacity:0.28,shadowRadius:12,elevation:5},
   consoleTitle:{color:'#66FF99',fontSize:13,fontWeight:'900',letterSpacing:1},
   consoleMeta:{color:'#7F9BB1',fontSize:10},
   consoleText:{color:'#B8F7C4',fontSize:10,lineHeight:17,fontFamily:Platform.OS === 'android' ? 'monospace' : 'Courier'},
