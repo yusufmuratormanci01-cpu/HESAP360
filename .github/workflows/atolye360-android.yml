@@ -1,4 +1,5 @@
 name: Build ATOLYE360 Android APK and AAB
+# Build trigger refreshed after TypeScript syntax repair.
 on:
   workflow_dispatch:
   push:
