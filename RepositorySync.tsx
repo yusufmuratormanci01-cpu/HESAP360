@@ -62,7 +62,8 @@ export default function RepositorySync({ projects, root, db, onRefresh }: Props)
     });
     const raw=await response.text();
     let data:any=null;
-    try { data=raw?JSON.parse(raw):null; } catch { data=raw; }
+    if (accept.includes('raw')) data=raw;
+    else { try { data=raw?JSON.parse(raw):null; } catch { data=raw; } }
     if (!response.ok) throw new Error((data && data.message) || ('GitHub API hatası: '+response.status));
     return data;
   };
@@ -164,7 +165,7 @@ export default function RepositorySync({ projects, root, db, onRefresh }: Props)
         draft:true
       });
       setLastBranch(branchName);
-      setStatus(changed+' dosya '+branchName+' dalına gönderildi. Taslak PR #'+pr.number+' oluşturuldu.');
+      setStatus(changed+' dosya '+branchName+' dalına gönderildi. Taslak PR #'+pr.number+' oluşturuldu. Silinen dosyalar otomatik silinmez.');
       Alert.alert('Gönderim tamamlandı','Değişiklikler ayrı dala gönderildi. Ana dal değiştirilmedi. Taslak PR #'+pr.number+' oluşturuldu.');
     } catch(e:any) {
       setStatus(e?.message||'Gönderim başarısız.');
