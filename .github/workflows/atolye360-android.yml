@@ -1,38 +1,51 @@
-name: Build ATOLYE360 Android APK
+name: Build ATOLYE360 APK and AAB
 on:
   workflow_dispatch:
   push:
     paths:
       - 'App.tsx'
+      - 'BuildCenter.tsx'
+      - 'LocalAIBridge.tsx'
+      - 'LocalVersionHistory.tsx'
       - 'app.json'
       - 'package.json'
       - 'tsconfig.json'
       - '.github/workflows/atolye360-android.yml'
 jobs:
-  build:
+  validate-and-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - run: npm install --no-audit --no-fund
-      - name: Validate Expo project
-        run: npx expo-doctor
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check TypeScript and Expo configuration
+        run: npm run validate
       - name: Generate native Android project
         run: npx expo prebuild --platform android --no-install
-      - name: Build standalone release APK with embedded JavaScript bundle
+      - name: Build installable APK and Android App Bundle
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease
-      - uses: actions/upload-artifact@v4
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          name: ATOLYE360-0.1.1-standalone-APK
+          name: ATOLYE360-v0.9.0-APK
           path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATOLYE360-v0.9.0-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 14
