@@ -150,15 +150,35 @@ export default function LocalAIBridge({ projects, root }: Props) {
                 createdAt, projectId: selected.id, files: snapshotFiles
               }));
               const base = root + selected.id + '/';
-              for (const operation of operations) {
-                const parts = operation.path.split('/');
-                const name = parts.pop()!;
-                const directory = base + (parts.length ? parts.join('/') + '/' : '');
-                await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
-                await FileSystem.writeAsStringAsync(directory + name, operation.content);
+              const previousPaths = new Set(currentFiles.map(file => file.path));
+              try {
+                for (const operation of operations) {
+                  const parts = operation.path.split('/');
+                  const name = parts.pop()!;
+                  const directory = base + (parts.length ? parts.join('/') + '/' : '');
+                  await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+                  await FileSystem.writeAsStringAsync(directory + name, operation.content);
+                }
+              } catch (writeError) {
+                // A failed multi-file patch must not leave a half-updated project.
+                for (const operation of operations) {
+                  if (previousPaths.has(operation.path)) continue;
+                  const parts = operation.path.split('/');
+                  const name = parts.pop()!;
+                  const uri = base + (parts.length ? parts.join('/') + '/' : '') + name;
+                  await FileSystem.deleteAsync(uri, { idempotent: true }).catch(() => {});
+                }
+                for (const file of snapshotFiles) {
+                  const parts = file.path.split('/');
+                  const name = parts.pop()!;
+                  const directory = base + (parts.length ? parts.join('/') + '/' : '');
+                  await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+                  await FileSystem.writeAsStringAsync(directory + name, file.content);
+                }
+                throw new Error('Değişiklik yarıda kaldı; proje otomatik olarak önceki haline döndürüldü. ' + (writeError as any)?.message);
               }
               setStatus(selected.name + ' projesine ' + operations.length + ' dosya değişikliği uygulandı.');
-              Alert.alert('Tamamlandı', operations.length + ' dosya yerel projeye yazıldı.');
+              Alert.alert('Tamamlandı', operations.length + ' dosya yerel projeye yazıldı. Geri dönüş noktası da saklandı.');
             } catch (error: any) {
               setStatus(error?.message || 'Dosyalar yazılamadı.');
               Alert.alert('Uygulama başarısız', error?.message || 'Bilinmeyen hata.');
