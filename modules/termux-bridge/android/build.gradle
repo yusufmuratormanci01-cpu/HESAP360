@@ -3,5 +3,9 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
+android {
+  namespace 'expo.modules.termuxbridge'
+}
+
 group = 'expo.modules.termuxbridge'
 version = '1.0.0'
