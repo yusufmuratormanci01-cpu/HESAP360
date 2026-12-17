@@ -8,7 +8,7 @@ on:
     branches: [main, "ai-bridge-v0.2.0"]
 
 jobs:
-  android-debug-apk:
+  android-release-apk:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -43,7 +43,7 @@ jobs:
       - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
-          name: atolye360-0.2.1-preview-apk
+          name: atolye360-0.2.1-standalone-release-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
