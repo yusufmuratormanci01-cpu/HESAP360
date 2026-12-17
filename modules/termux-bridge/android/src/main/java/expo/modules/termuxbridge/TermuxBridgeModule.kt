@@ -79,11 +79,32 @@ class TermuxBridgeModule : Module() {
         throw IllegalStateException("Android ana iş parçacığı Termux başlatma isteğine zamanında yanıt vermedi.")
       }
       errorRef.get()?.let { error ->
-        val detail = error.message ?: error.javaClass.simpleName
-        if (detail.contains("BackgroundServiceStartNotAllowedException") || detail.contains("background", ignoreCase = true)) {
-          throw IllegalStateException("Android, ATÖLYE360 etkin değilken Termux servisini başlatmayı engelledi. Uygulama açık ve ekranda iken yeniden dene.")
-        }
-        throw IllegalStateException("Termux servisi başlatılamadı: " + detail, error)
+        val detail = error.message ?: "(mesaj yok)"
+        val diagnostic = JSONObject()
+          .put("status", "start_rejected")
+          .put("exceptionClass", error.javaClass.name)
+          .put("exceptionMessage", detail)
+          .put("activityFinishing", activity.isFinishing)
+          .put("activityDestroyed", activity.isDestroyed)
+          .put("windowHasFocus", activity.hasWindowFocus())
+          .put("decorViewShown", activity.window?.decorView?.isShown ?: false)
+          .put("timestamp", System.currentTimeMillis())
+        try {
+          File(dir, "termux-start-diagnostic.json").writeText(diagnostic.toString(2))
+          File(dir, "build.log").appendText(
+            "\\n[ATOLYE360 TERMUX START REJECTED]\\n" +
+            diagnostic.toString(2) + "\\n" +
+            android.util.Log.getStackTraceString(error) + "\\n"
+          )
+          File(dir, "build-status.json").writeText(diagnostic.toString())
+        } catch (_: Exception) { }
+        throw IllegalStateException(
+          "Termux başlatma hatasının gerçek nedeni: " + error.javaClass.name + ": " + detail +
+          " | Pencere odağı: " + activity.hasWindowFocus() +
+          " | Ekran görünür: " + (activity.window?.decorView?.isShown ?: false) +
+          " | Ayrıntı: İndirilenler/ATOLYE360/termux-start-diagnostic.json",
+          error
+        )
       }
       val started = startedRef.get()
       if (started == null) throw IllegalStateException("Termux derleme servisi başlatılamadı. Termux RUN_COMMAND desteğini kontrol et.")
