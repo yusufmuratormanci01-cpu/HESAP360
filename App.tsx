@@ -345,7 +345,7 @@ export default function App() {
                 <Text style={s.heroEyebrow}>ÇALIŞMA ALANIN</Text>
                 <Text style={s.heroTitle}>Fikirlerini{"\n"}uygulamaya dönüştür.</Text>
                 <Text style={s.heroBody}>Projelerini oluştur, kaynak dosyalarını telefonda sakla ve geliştirme sürecini tek yerden yönet.</Text>
-                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>1.0.0</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
+                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>1.3.0</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
               </View>
               <View style={s.sectionHeader}><Text style={s.sectionTitle}>Projelerim</Text><Text style={s.sectionMeta}>{projects.length} kayıt</Text></View>
               {projects.length === 0 ? (
@@ -396,7 +396,7 @@ export default function App() {
           {screen === 'settings' && (
             <>
               <View style={s.hero}><Text style={s.heroEyebrow}>SİSTEM BİLGİSİ</Text><Text style={s.heroTitle}>ATÖLYE360</Text><Text style={s.heroBody}>Yerel öncelikli mobil yazılım atölyesi.</Text></View>
-              <View style={s.settingRow}><Text style={s.settingTitle}>Uygulama sürümü</Text><Text style={s.settingValue}>1.0.0</Text></View>
+              <View style={s.settingRow}><Text style={s.settingTitle}>Uygulama sürümü</Text><Text style={s.settingValue}>1.3.0</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Depolama modeli</Text><Text style={s.settingValue}>Cihaz içi özel alan</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Proje veritabanı</Text><Text style={s.settingValue}>SQLite</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Derleme yaklaşımı</Text><Text style={s.settingValue}>Hibrit (yerel + bulut)</Text></View>
