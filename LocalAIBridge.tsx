@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
+import DirectAIChat from './DirectAIChat';
 
 type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
 type Props = { projects: Project[]; root: string };
@@ -160,7 +161,7 @@ export default function LocalAIBridge({ projects, root }: Props) {
   return (
     <View style={s.wrap}>
       <View style={s.hero}>
-        <Text style={s.eyebrow}>ATÖLYE360 · 0.3.0</Text>
+        <Text style={s.eyebrow}>ATÖLYE360 · 0.3.2</Text>
         <Text style={s.title}>Yerel yapay zekâ çalışma köprüsü</Text>
         <Text style={s.body}>GitHub bağlantısı olmadan proje kaynaklarını ChatGPT ile paylaşmak ve hazırlanan dosya değişikliklerini doğrudan telefondaki projeye uygulamak için güvenli çalışma paketi.</Text>
       </View>
@@ -194,7 +195,8 @@ export default function LocalAIBridge({ projects, root }: Props) {
         <Text style={s.infoBody}>• Dosya yolları doğrulanır; proje klasörü dışına yazma engellenir.</Text>
         <Text style={s.infoBody}>• Değişiklikler uygulanmadan önce onay istenir. Silme işlemi desteklenmez.</Text>
       </View>
-      <Text style={s.note}>Not: Bu sürüm doğrudan ChatGPT hesabına bağlanmaz. API anahtarı veya GitHub erişimi istemez. Tam otomatik AI bağlantısı ve bağımsız APK/AAB derleme sistemi sonraki aşamalardır.</Text>
+      {selected ? <DirectAIChat projectId={selected.id} projectName={selected.name} root={root} /> : null}
+      <Text style={s.note}>AI API bağlantısı ayrı ücretlendirilebilir. Anahtar cihazın güvenli alanında saklanır; sunucu ara katmanı sonraki güvenlik aşamasıdır. APK/AAB derleme altyapısı ayrıca geliştirilecektir.</Text>
     </View>
   );
 }
