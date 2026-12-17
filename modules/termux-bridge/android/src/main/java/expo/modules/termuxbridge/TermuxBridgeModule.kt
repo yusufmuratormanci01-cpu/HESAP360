@@ -22,7 +22,8 @@ class TermuxBridgeModule : Module() {
 
     AsyncFunction("startBuild") { requestJson: String, buildScript: String ->
       val context = appContext.reactContext ?: throw IllegalStateException("Android bağlamı bulunamadı.")
-      val activity = appContext.currentActivity ?: throw IllegalStateException("ATÖLYE360 ekranı ön planda değil. Uygulamayı açık tutup yeniden başlat.")
+      val activity = appContext.currentActivity ?: throw IllegalStateException("ATÖLYE360 ekranı bulunamadı. Uygulamayı açıp derlemeyi yeniden başlat.")
+      if (activity.isFinishing || activity.isDestroyed) throw IllegalStateException("ATÖLYE360 henüz ön plana dönmedi. Uygulamayı açıp yeniden dene.")
       val termuxPackage = "com.termux"
       try {
         context.packageManager.getPackageInfo(termuxPackage, 0)
@@ -54,8 +55,14 @@ class TermuxBridgeModule : Module() {
       }
       // Start from the resumed host Activity, not the React application context.
       // This preserves Android's user-visible foreground-start exemption.
-      val started = activity.startService(intent)
-      if (started == null) throw IllegalStateException("Termux derleme servisi başlatılamadı. Termux'un RUN_COMMAND desteğini kontrol et.")
+      val started = try { activity.startService(intent) } catch (error: Exception) {
+        val detail = error.message ?: error.javaClass.simpleName
+        if (detail.contains("BackgroundServiceStartNotAllowedException") || detail.contains("background", ignoreCase = true)) {
+          throw IllegalStateException("Android, ATÖLYE360 arka plandayken Termux servisini başlatmayı engelledi. ATÖLYE360 ekranına dön ve derlemeyi yeniden başlat.")
+        }
+        throw IllegalStateException("Termux servisi başlatılamadı: " + detail)
+      }
+      if (started == null) throw IllegalStateException("Termux derleme servisi başlatılamadı. Termux RUN_COMMAND desteğini kontrol et.")
       mapOf("status" to "started", "workspacePath" to path)
     }
 
