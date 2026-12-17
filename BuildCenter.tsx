@@ -187,7 +187,7 @@ export default function BuildCenter({ projects, root }: Props) {
       const target = dir + 'ATOLYE360_BUILD_REQUEST.json';
       await FileSystem.writeAsStringAsync(target, JSON.stringify(body));
       if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(target, { mimeType: 'application/json', dialogTitle: 'Yerel derleme paketini Termux ile paylaş' });
+        await Sharing.shareAsync(target, { mimeType: 'application/json', dialogTitle: 'Kaynak paketini paylaş' });
       } else {
         Alert.alert('Paket hazır', target);
       }
@@ -228,13 +228,13 @@ export default function BuildCenter({ projects, root }: Props) {
       <View style={s.hero}>
         <Text style={s.eyebrow}>ATÖLYE360 · CLOUD BUILD</Text>
         <Text style={s.title}>Android derleme merkezi</Text>
-        <Text style={s.body}>Kaynak kodları GitHub branch'inde tutulur. Her güncelleme sonrası GitHub Actions APK ve AAB derlemesini çalıştırır.</Text>
+        <Text style={s.body}>GitHub branch'indeki ATÖLYE360 uygulaması GitHub Actions ile derlenir. Telefonda oluşturduğun ayrı projeler henüz otomatik olarak GitHub'a aktarılmaz.</Text>
       </View>
       <View style={s.card}>
         <Text style={s.reportTitle}>Bulut derleme durumu</Text>
         <Text style={s.body}>Bu sürümde Android derlemesi GitHub Actions üzerinde yapılır. Telefon içi bağımsız derleme motoru henüz uygulamaya dahil edilmemiştir.</Text>
         <Text style={s.status}>GitHub Actions: APK + AAB</Text>
-        <Text style={s.body}>Derleme çıktıları GitHub Actions çalışma kaydında saklanır ve indirilebilir.</Text>
+        <Text style={s.body}>APK/AAB çıktıları Actions çalışma kaydında saklanır. Seçili yerel proje için derleme başlatmadan önce kaynaklarının GitHub'a aktarılması gerekir; bu otomatik aktarım henüz bağlı değildir.</Text>
       </View>
       <View style={s.card}>
         <Text style={s.label}>Proje</Text>
@@ -259,7 +259,7 @@ export default function BuildCenter({ projects, root }: Props) {
         </View>
         <Pressable style={[s.primary,(busy || !selected || errors.length > 0) && s.disabled]} onPress={exportLocalPackage} disabled={busy || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>Yerel derleme paketini dışa aktar</Text>}</Pressable>
       </View>
-      <Text style={s.foot}>APK profili test amaçlı debug APK üretir. AAB için release imzalama ayrıca kurulmalıdır. Telefon içi derleme motoru bu sürümde mevcut değildir. APK/AAB çıktıları GitHub Actions ile üretilir.</Text>
+      <Text style={s.foot}>APK profili test amaçlı debug APK üretir. AAB için release imzalama ayrıca kurulmalıdır. Telefon içi derleme motoru ve yerel projeyi GitHub'a otomatik aktarma bu sürümde henüz mevcut değildir. APK/AAB çıktıları GitHub Actions ile üretilir.</Text>
     </View>
   );
 }
