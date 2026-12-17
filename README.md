@@ -2,6 +2,15 @@
 
 Yerel öncelikli Android geliştirme atölyesi.
 
+## Sürüm 1.3.1 — Telefonda APK derleme köprüsü
+- Derleme Merkezi, Android yerel modülü üzerinden Termux'un RUN_COMMAND servisini çağırabilir.
+- Proje paketi ve derleme motoru telefondaki ortak Downloads alanına yazılır; npm/Gradle çalışma alanı Termux'un özel depolamasında tutulur.
+- Derleme durumu ATÖLYE360 içinde izlenir; başarılı APK uygulamanın özel alanına kopyalanır.
+- GitHub Actions otomatik APK/AAB üretimi bu dalda kapatılmıştır. GitHub yalnızca kaynak güncellemesi ve kod doğrulaması için kullanılır.
+- Android SDK aapt2'nin cihaz mimarisinde çalışması gerekir; ARM64 uyumluluğu gerçek telefonda doğrulanmadan APK motoru çalışıyor kabul edilmez.
+
+
+
 ## Sürüm 0.9.0
 - Çok dosyalı AI yaması yazılırken hata oluşursa proje otomatik olarak önceki dosya içeriklerine döndürülür.
 - Sürüm geçmişinden geri yükleme, seçilen noktadan sonra eklenen kaynak dosyaları da temizleyerek proje durumunu eşitler.
