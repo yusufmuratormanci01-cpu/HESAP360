@@ -8,7 +8,7 @@ import buildEngine from './build-local/build-engine.json';
 
 type TermuxBridgeNative = {
   startBuild(requestJson: string, buildScript: string): Promise<{ status: string; workspacePath: string }>;
-  getBuildStatus(): Promise<{ status: string; message: string; log: string }>;
+  getBuildStatus(): Promise<{ status: string; message: string; log: string; startedAt: number }>;
   collectApk(): Promise<string>;
 };
 const TermuxBridge = requireNativeModule<TermuxBridgeNative>('TermuxBridge');
@@ -130,6 +130,17 @@ export default function BuildCenter({ projects, root }: Props) {
   const selected = projects.find(p => p.id === projectId);
 
   useEffect(() => {
+    TermuxBridge.getBuildStatus().then(result => {
+      if (['running','installing','prebuild','building'].includes(result.status)) {
+        setTermuxBuildStatus(result.status);
+        setTermuxBuildLog(result.log || '');
+        setTermuxBuildStartedAt(result.startedAt || Date.now());
+        setTermuxBuilding(true);
+      }
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     FileSystem.readAsStringAsync(historyUri).then(raw => { const parsed=JSON.parse(raw); if(Array.isArray(parsed)) setBuildHistory(parsed.filter(n=>Number.isFinite(n)&&n>0).slice(-10)); }).catch(()=>{});
   }, []);
 
@@ -236,7 +247,7 @@ export default function BuildCenter({ projects, root }: Props) {
         if (!active) return;
         setTermuxBuildStatus(result.status);
         setTermuxBuildLog(result.log || '');
-        if ((result.status === 'running' || result.status === 'missing') && termuxBuildStartedAt > 0 && Date.now() - termuxBuildStartedAt > 60000 && !(result.log || '').trim()) {
+        if (result.status === 'missing' && termuxBuildStartedAt > 0 && Date.now() - termuxBuildStartedAt > 60000 && !(result.log || '').trim()) {
           setTermuxBuilding(false);
           setTermuxBuildStartedAt(0);
           setTermuxBuildStatus('failed');
