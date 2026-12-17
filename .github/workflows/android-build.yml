@@ -43,7 +43,7 @@ jobs:
       - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
-          name: atolye360-0.2.0-standalone-apk
+          name: atolye360-0.2.1-preview-apk
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
