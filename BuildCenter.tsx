@@ -41,16 +41,32 @@ async function collect(folder: string, prefix = ''): Promise<SourceFile[]> {
 }
 function validate(files: SourceFile[]) {
   const errors: string[] = [];
+  const seen = new Set<string>();
+  for (const file of files) {
+    const parts = file.path.split('/');
+    if (!file.path || file.path.startsWith('/') || parts.some(part => !part || part === '.' || part === '..')) {
+      errors.push('Güvenli olmayan kaynak dosyası yolu: ' + file.path);
+    }
+    if (seen.has(file.path)) errors.push('Yinelenen kaynak dosyası: ' + file.path);
+    seen.add(file.path);
+  }
   const pkg = files.find(f => f.path === 'package.json');
   const app = files.find(f => f.path === 'app.json');
+  const tsconfig = files.find(f => f.path === 'tsconfig.json');
   if (!pkg) errors.push('package.json bulunamadı.');
   if (!app) errors.push('app.json bulunamadı.');
+  if (!tsconfig) errors.push('tsconfig.json bulunamadı; TypeScript denetimi yapılamaz.');
+  if (!files.some(f => /\\.tsx?$/.test(f.path))) errors.push('TypeScript kaynak dosyası bulunamadı.');
   let packageData: any = null, appData: any = null;
   try { if (pkg) packageData = JSON.parse(pkg.content); } catch { errors.push('package.json geçerli JSON değil.'); }
   try { if (app) appData = JSON.parse(app.content); } catch { errors.push('app.json geçerli JSON değil.'); }
+  try { if (tsconfig) JSON.parse(tsconfig.content); } catch { errors.push('tsconfig.json geçerli JSON değil.'); }
   if (packageData && !packageData.dependencies?.expo) errors.push('package.json içinde Expo bağımlılığı tanımlı değil.');
+  if (packageData && !packageData.scripts?.typecheck) errors.push('package.json içinde TypeScript denetim komutu eksik.');
+  if (packageData && !packageData.scripts?.validate) errors.push('package.json içinde tam proje doğrulama komutu eksik.');
   if (appData && !appData.expo?.android?.package) errors.push('app.json içinde Android paket kimliği eksik.');
   if (appData && !appData.expo?.version) errors.push('app.json içinde uygulama sürümü eksik.');
+  if (appData && (!Number.isInteger(appData.expo?.android?.versionCode) || appData.expo.android.versionCode < 1)) errors.push('app.json içinde geçerli Android versionCode eksik.');
   return { errors, packageData, appData };
 }
 
@@ -121,7 +137,7 @@ export default function BuildCenter({ projects, root }: Props) {
       </View>
       <View style={s.card}>
         <Text style={s.reportTitle}>Sunucusuz çalışma</Text>
-        <Text style={s.body}>Derleme paketi cihazında hazırlanır. Termux içindeki yerel derleme motoru Node.js, JDK ve Android SDK ile derlemeyi aynı telefonda yapar. Kaynak kod uzak sunucuya gönderilmez.</Text>
+        <Text style={s.body}>Derlemeden önce TypeScript denetimi (tsc) ve Expo Doctor çalıştırılır. Ardından Termux içindeki yerel motor Android APK/AAB üretir. Kaynak kod uzak sunucuya gönderilmez.</Text>
         <Text style={s.status}>Yerel motor: İlk kurulum aşamasında</Text>
         <Text style={s.body}>Şimdilik paket dışa aktarılır ve Termux'ta build-local/build.mjs komutuyla çalıştırılır. Otomatik uygulama-Termux bağlantısı sonraki aşamadır.</Text>
       </View>
