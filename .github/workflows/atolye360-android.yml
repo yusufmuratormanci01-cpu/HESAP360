@@ -62,19 +62,13 @@ jobs:
         run: npx expo prebuild --platform android --no-install --non-interactive
       - name: Remove Foojay resolver and verify generated Gradle settings
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path("android/settings.gradle")
-          text = p.read_text()
-          lines = [line for line in text.splitlines() if "foojay" not in line.lower()]
-          cleaned = "\\n".join(lines) + "\\n"
-          p.write_text(cleaned)
-          if re.search(r"foojay", p.read_text(), re.I):
-              raise SystemExit("Foojay resolver still exists in generated settings.gradle")
-          print("Verified: Foojay resolver removed.")
-          print(p.read_text())
-          PY
+          sed -i '/foojay-resolver-convention/d' android/settings.gradle
+          if grep -q 'foojay-resolver-convention' android/settings.gradle; then
+            echo "Foojay resolver still exists in generated settings.gradle"
+            exit 1
+          fi
+          echo "Verified generated Gradle settings:"
+          cat android/settings.gradle
       - name: Build ATÖLYE360 update APK (retry transient Maven rate limits)
         working-directory: android
         shell: bash
