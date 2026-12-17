@@ -356,7 +356,7 @@ export default function App() {
             </>
           )}
 
-          {screen === 'bridge' && <GitHubBridge />}
+          {screen === 'bridge' && <GitHubBridge projects={projects} root={ROOT} />}
 
           {screen === 'settings' && (
             <>
