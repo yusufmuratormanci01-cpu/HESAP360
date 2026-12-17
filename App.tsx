@@ -10,6 +10,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import GitHubBridge from './GitHubBridge';
+import { WebView } from 'react-native-webview';
 
 type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
 type FileEntry = { name: string; uri: string; size?: number };
@@ -43,6 +44,8 @@ export default function App() {
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [editingFile, setEditingFile] = useState<FileEntry | null>(null);
   const [editorText, setEditorText] = useState('');
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [previewTitle, setPreviewTitle] = useState('Önizleme');
   const [modal, setModal] = useState<'project' | 'file' | null>(null);
   const [formName, setFormName] = useState('');
   const [busy, setBusy] = useState(true);
@@ -262,7 +265,7 @@ export default function App() {
     ]);
   };
 
-  const title = useMemo(() => editingFile ? editingFile.name : screen === 'projects' ? 'Projelerim' : screen === 'files' ? activeProject?.name || 'Dosyalar' : screen === 'backup' ? 'Yedekleme' : screen === 'bridge' ? 'Yapay Zekâ Köprüsü' : 'Ayarlar', [editingFile, screen, activeProject]);
+  const title = useMemo(() => previewHtml !== null ? previewTitle : editingFile ? editingFile.name : screen === 'projects' ? 'Projelerim' : screen === 'files' ? activeProject?.name || 'Dosyalar' : screen === 'backup' ? 'Yedekleme' : screen === 'bridge' ? 'Yapay Zekâ Köprüsü' : 'Ayarlar', [previewHtml, previewTitle, editingFile, screen, activeProject]);
 
   if (busy) return <SafeAreaView style={s.center}><StatusBar style="light"/><ActivityIndicator size="large" color="#64B5F6"/><Text style={s.muted}>ATÖLYE360 hazırlanıyor…</Text></SafeAreaView>;
 
@@ -279,16 +282,20 @@ export default function App() {
       </View>
 
       <View style={s.pageHeading}>
-        {editingFile ? <Pressable onPress={() => setEditingFile(null)} style={s.back}><Text style={s.backText}>‹</Text></Pressable> : null}
+        {previewHtml !== null ? <Pressable onPress={() => setPreviewHtml(null)} style={s.back}><Text style={s.backText}>‹</Text></Pressable> : editingFile ? <Pressable onPress={() => setEditingFile(null)} style={s.back}><Text style={s.backText}>‹</Text></Pressable> : null}
         <View style={{ flex: 1 }}>
           <Text style={s.pageTitle}>{title}</Text>
-          <Text style={s.pageSub}>{editingFile ? 'Değişiklikler yalnızca Kaydet dediğinde yazılır.' : notice}</Text>
+          <Text style={s.pageSub}>{previewHtml !== null ? 'Yerel HTML önizlemesi' : editingFile ? 'Değişiklikler yalnızca Kaydet dediğinde yazılır.' : notice}</Text>
         </View>
         {screen === 'projects' && !editingFile ? <Pressable style={s.addButton} onPress={() => { setFormName(''); setModal('project'); }}><Text style={s.addButtonText}>＋</Text></Pressable> : null}
         {screen === 'files' && activeProject && !editingFile ? <Pressable style={s.addButton} onPress={() => { setFormName(''); setModal('file'); }}><Text style={s.addButtonText}>＋</Text></Pressable> : null}
       </View>
 
-      {editingFile ? (
+      {previewHtml !== null ? (
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <WebView source={{ html: previewHtml }} originWhitelist={['*']} javaScriptEnabled domStorageEnabled style={{ flex: 1 }} />
+        </View>
+      ) : editingFile ? (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={s.editorBar}><Text style={s.editorFile}>{editingFile.name}</Text><Text style={s.editorHint}>Düz metin editörü</Text></View>
           <TextInput
@@ -305,7 +312,8 @@ export default function App() {
           />
           <View style={s.editorActions}>
             <Pressable style={s.secondaryButton} onPress={() => setEditingFile(null)}><Text style={s.secondaryText}>İptal</Text></Pressable>
-            <Pressable style={s.primaryButton} onPress={saveFile} disabled={working}><Text style={s.primaryText}>{working ? 'Kaydediliyor…' : 'Değişiklikleri kaydet'}</Text></Pressable>
+            {editingFile.name.toLowerCase().endsWith('.html') ? <Pressable style={s.secondaryButton} onPress={() => { setPreviewTitle(editingFile.name); setPreviewHtml(editorText); }}><Text style={s.secondaryText}>Önizle</Text></Pressable> : null}
+            <Pressable style={s.primaryButton} onPress={saveFile} disabled={working}><Text style={s.primaryText}>{working ? 'Kaydediliyor…' : 'Kaydet'}</Text></Pressable>
           </View>
         </KeyboardAvoidingView>
       ) : (
