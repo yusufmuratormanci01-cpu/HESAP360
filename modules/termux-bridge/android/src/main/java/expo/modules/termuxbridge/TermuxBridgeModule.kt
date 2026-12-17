@@ -75,7 +75,8 @@ class TermuxBridgeModule : Module() {
       } else JSONObject().put("status", "missing")
       val log = if (logFile.exists()) logFile.readText().takeLast(12000) else ""
       mapOf(
-        "status" to status.optString("status", "unknown"),\n        "startedAt" to status.optLong("startedAt", 0L),
+        "status" to status.optString("status", "unknown"),
+        "startedAt" to status.optLong("startedAt", 0L),
         "message" to status.optString("message", ""),
         "log" to log
       )
