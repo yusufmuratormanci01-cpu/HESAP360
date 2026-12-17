@@ -57,12 +57,14 @@ try {
   if (!process.env.ANDROID_HOME && !process.env.ANDROID_SDK_ROOT) fail('ANDROID_HOME / ANDROID_SDK_ROOT tanımlı değil. Android SDK kurulumunu kontrol et.');
   if (!process.env.JAVA_HOME) console.warn('UYARI: JAVA_HOME tanımlı değil; sistem Java kurulumu kullanılacak.');
   const sdkRoot = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
-  const aapt2 = path.join(sdkRoot, 'build-tools', '36.0.0', 'aapt2');
+  const termuxPrefix = process.env.PREFIX;
+  if (!termuxPrefix) throw new Error('Termux PREFIX ortam değişkeni bulunamadı.');
+  const aapt2 = path.join(termuxPrefix, 'bin', 'aapt2');
   try {
     await fs.access(aapt2);
     await run(aapt2, ['version'], root);
   } catch {
-    throw new Error('Android SDK aapt2 bu telefonda çalıştırılamıyor veya eksik. ARM64 uyumlu Android SDK Build Tools 36.0.0 gerekli.');
+    throw new Error('Termux ARM64 aapt2 bulunamadı veya çalışmıyor. Termux içinde pkg install aapt2 komutunu çalıştır.');
   }
   console.log('\\nATÖLYE360 yerel derleme başladı: ' + (request.project?.name || 'Proje'));
   console.log('Kaynaklar bu cihazda işlenir; GitHub Actions veya uzak derleme sunucusu kullanılmaz.\\n');
@@ -71,6 +73,26 @@ try {
   await setStatus('prebuild', 'Android proje dosyaları hazırlanıyor.');
   await run('npx', ['expo', 'prebuild', '--platform', 'android', '--non-interactive'], root);
   const android = path.join(root, 'android');
+  const buildToolsDir = path.join(sdkRoot, 'build-tools', '36.0.0');
+  await fs.mkdir(buildToolsDir, { recursive: true });
+  for (const tool of ['aapt2', 'aidl', 'zipalign', 'split-select']) {
+    const nativeTool = path.join(termuxPrefix, 'bin', tool);
+    const sdkTool = path.join(buildToolsDir, tool);
+    try {
+      await fs.access(nativeTool);
+      await fs.rm(sdkTool, { force: true });
+      await fs.symlink(nativeTool, sdkTool);
+    } catch {}
+  }
+  const gradleProperties = path.join(android, 'gradle.properties');
+  let gradleConfig = await fs.readFile(gradleProperties, 'utf8').catch(() => '');
+  const aaptOverride = 'android.aapt2FromMavenOverride=' + aapt2;
+  if (/^android\\.aapt2FromMavenOverride=.*$/m.test(gradleConfig)) {
+    gradleConfig = gradleConfig.replace(/^android\\.aapt2FromMavenOverride=.*$/m, aaptOverride);
+  } else {
+    gradleConfig += (gradleConfig.endsWith('\\n') || !gradleConfig ? '' : '\\n') + aaptOverride + '\\n';
+  }
+  await fs.writeFile(gradleProperties, gradleConfig);
   const gradle = path.join(android, 'gradlew');
   await fs.access(gradle);
   await fs.chmod(gradle, 0o755);
