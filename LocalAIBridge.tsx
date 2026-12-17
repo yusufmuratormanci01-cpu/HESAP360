@@ -160,7 +160,7 @@ export default function LocalAIBridge({ projects, root }: Props) {
   return (
     <View style={s.wrap}>
       <View style={s.hero}>
-        <Text style={s.eyebrow}>ATÖLYE360 · 0.5.0</Text>
+        <Text style={s.eyebrow}>ATÖLYE360 · 0.6.0</Text>
         <Text style={s.title}>Yerel yapay zekâ çalışma köprüsü</Text>
         <Text style={s.body}>GitHub bağlantısı olmadan proje kaynaklarını ChatGPT ile paylaşmak ve hazırlanan dosya değişikliklerini doğrudan telefondaki projeye uygulamak için güvenli çalışma paketi.</Text>
       </View>
