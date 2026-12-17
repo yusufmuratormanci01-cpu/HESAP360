@@ -33,3 +33,6 @@ Yerel öncelikli Android geliştirme atölyesi.
 
 ## Sınırlar
 Bu sürüm ChatGPT hesabına doğrudan API bağlantısı kurmaz; çalışma paketi içe/dışa aktarma akışını güvenli hale getirir. APK/AAB üretimi için yerel Termux + Android SDK araç zinciri gereklidir ve gerçek cihaz derlemesi ayrıca doğrulanmalıdır.
+
+
+Yerel Termux köprüsü Android Gradle modülü için namespace ve defaultConfig sürüm bilgileri tanımlanmıştır.
