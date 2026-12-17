@@ -346,7 +346,7 @@ export default function App() {
                 <Text style={s.heroEyebrow}>◈ SİSTEME HOŞ GELDİN · ÇALIŞMA ALANIN</Text>
                 <Text style={s.heroTitle}>Fikirlerini{"\n"}uygulamaya dönüştür.</Text>
                 <Text style={s.heroBody}>Projelerini oluştur, kaynak dosyalarını telefonda sakla ve geliştirme sürecini tek yerden yönet.</Text>
-                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>1.3.5</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
+                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>1.3.6</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
               </View>
               <View style={s.sectionHeader}><Text style={s.sectionTitle}>Projelerim</Text><Text style={s.sectionMeta}>{projects.length} kayıt</Text></View>
               {projects.length === 0 ? (
