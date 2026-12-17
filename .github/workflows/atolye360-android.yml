@@ -16,6 +16,8 @@ on:
       - '**/*.ts'
       - '**/*.kt'
       - '**/*.js'
+      - '**/*.gradle'
+      - '**/*.properties'
       - '**/*.json'
       - 'package.json'
       - 'app.json'
