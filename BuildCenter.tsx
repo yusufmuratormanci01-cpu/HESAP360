@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import * as DocumentPicker from 'expo-document-picker';
 
 type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
 type Props = { projects: Project[]; root: string };
@@ -53,33 +54,31 @@ function validate(files: SourceFile[]) {
   if (appData && !appData.expo?.version) errors.push('app.json içinde uygulama sürümü eksik.');
   return { errors, packageData, appData };
 }
-
 function inspectSources(files: SourceFile[]) {
-  const errors: string[] = [];
-  const warnings: string[] = [];
+  const errors: string[] = [], warnings: string[] = [];
   const paths = new Set(files.map(file => file.path));
-  const extensions = ['.ts', '.tsx', '.js', '.jsx', '.json'];
-  const sourceFiles = files.filter(file => /\.(tsx?|jsx?)$/i.test(file.path));
+  const extensions = ['.ts','.tsx','.js','.jsx','.json'];
   for (const file of files) {
     if (file.path.toLowerCase().endsWith('.json')) {
       try { JSON.parse(file.content); } catch { errors.push(file.path + ': JSON sözdizimi hatalı.'); }
     }
-  }
-  for (const file of sourceFiles) {
+    if (!/\\.(tsx?|jsx?)$/i.test(file.path)) continue;
     if (!file.content.trim()) { warnings.push(file.path + ': Dosya boş.'); continue; }
-    if (/^(<<<<<<< |=======|>>>>>>> )/m.test(file.content)) errors.push(file.path + ': Çözülmemiş Git birleştirme işaretleri bulundu.');
-    const importPattern = /(?:from\s*|import\s*)['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)/g;
+    if (/^(<<<<<<< |=======|>>>>>>> )/m.test(file.content)) errors.push(file.path + ': Çözülmemiş birleştirme işaretleri bulundu.');
+    const importPattern = /(?:from\\s*|import\\s*)['"]([^'"]+)['"]|require\\(\\s*['"]([^'"]+)['"]\\s*\\)/g;
     let match: RegExpExecArray | null;
     while ((match = importPattern.exec(file.content))) {
       const specifier = match[1] || match[2];
       if (!specifier?.startsWith('.') || specifier.startsWith('../')) continue;
-      const base = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/') + 1) + specifier : specifier;
-      const candidates = [base, ...extensions.map(ext => base + ext), ...extensions.map(ext => base.replace(/\/$/, '') + '/index' + ext)];
-      if (!candidates.some(candidate => paths.has(candidate))) warnings.push(file.path + ': Yerel import dosyası bulunamadı veya yol takma adı kullanılıyor: ' + specifier);
+      const base = file.path.includes('/') ? file.path.slice(0,file.path.lastIndexOf('/') + 1) + specifier : specifier;
+      const candidates = [base,...extensions.map(ext => base + ext),...extensions.map(ext => base.replace(/\\/$/,'') + '/index' + ext)];
+      if (!candidates.some(candidate => paths.has(candidate))) warnings.push(file.path + ': Yerel import yolu doğrulanamadı: ' + specifier);
     }
-    if (/\b(TODO|FIXME|HACK)\b/.test(file.content)) warnings.push(file.path + ': Tamamlanmamış TODO/FIXME notu var.');
   }
   return { errors, warnings };
+}
+function safeArtifactName(value: string) {
+  return value.replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'') || 'atolye360-output.apk';
 }
 
 export default function BuildCenter({ projects, root }: Props) {
@@ -89,6 +88,7 @@ export default function BuildCenter({ projects, root }: Props) {
   const [files, setFiles] = useState<SourceFile[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [savedApk, setSavedApk] = useState<string | null>(null);
   const selected = projects.find(p => p.id === projectId);
 
   useEffect(() => {
@@ -101,98 +101,75 @@ export default function BuildCenter({ projects, root }: Props) {
     setBusy(true);
     try {
       const collected = await collect(root + selected.id + '/');
-      const result = validate(collected);
-      const sourceResult = inspectSources(collected);
-      const allErrors = [...result.errors, ...sourceResult.errors];
-      setFiles(collected); setErrors(allErrors); setWarnings(sourceResult.warnings);
-      if (!allErrors.length) Alert.alert('Kaynak taraması tamamlandı', collected.length + ' dosya tarandı. ' + sourceResult.warnings.length + ' uyarı bulundu. Bu kontrol tam derleme testi değildir.');
+      const config = validate(collected), source = inspectSources(collected);
+      const allErrors = [...config.errors,...source.errors];
+      setFiles(collected); setErrors(allErrors); setWarnings(source.warnings);
+      if (!allErrors.length) Alert.alert('Kaynak kontrolü tamamlandı', collected.length + ' dosya tarandı. ' + source.warnings.length + ' uyarı var. Bu işlem gerçek Android derlemesi değildir.');
     } catch (error: any) { setErrors([error?.message || 'Proje taranamadı.']); setWarnings([]); setFiles([]); }
     finally { setBusy(false); }
   };
 
-  useEffect(() => { if (selected) inspect(); else { setFiles([]); setErrors([]); } }, [projectId]);
-
-  const createMissingProjectConfig = async () => {
-    if (!selected) return;
-    setBusy(true);
-    try {
-      const folder = root + selected.id + '/';
-      await FileSystem.makeDirectoryAsync(folder, { intermediates: true });
-      const pkgUri = folder + 'package.json';
-      const appUri = folder + 'app.json';
-      const pkgInfo = await FileSystem.getInfoAsync(pkgUri);
-      const appInfo = await FileSystem.getInfoAsync(appUri);
-      if (!pkgInfo.exists) {
-        const packageConfig = {
-          name: 'atolye360-project',
-          version: '1.0.0',
-          private: true,
-          main: 'node_modules/expo/AppEntry.js',
-          scripts: { start: 'expo start', android: 'expo start --android', typecheck: 'tsc --noEmit' },
-          dependencies: {
-            expo: '~54.0.0', 'expo-status-bar': '~3.0.2', 'expo-sqlite': '~16.0.9',
-            'expo-file-system': '~19.0.17', 'expo-sharing': '~14.0.7',
-            'expo-document-picker': '~14.0.7', react: '19.1.0', 'react-native': '0.81.5',
-            'react-native-safe-area-context': '~5.6.0', 'expo-secure-store': '~15.0.7',
-            'react-native-webview': '13.15.0'
-          },
-          devDependencies: { '@types/react': '~19.1.10', typescript: '~5.9.2' }
-        };
-        await FileSystem.writeAsStringAsync(pkgUri, JSON.stringify(packageConfig, null, 2));
-      }
-      if (!appInfo.exists) {
-        const appConfig = {
-          expo: {
-            name: selected.name, slug: selected.id.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
-            version: '1.0.0', orientation: 'portrait', userInterfaceStyle: 'dark',
-            android: { package: 'com.atolye360.project', versionCode: 1 }
-          }
-        };
-        await FileSystem.writeAsStringAsync(appUri, JSON.stringify(appConfig, null, 2));
-      }
-      Alert.alert('Proje yapılandırıldı', 'Eksik proje ayar dosyaları oluşturuldu. Şimdi projeyi yeniden kontrol ediyorum.');
-      const collected = await collect(folder);
-      const result = validate(collected);
-      const sourceResult = inspectSources(collected);
-      setFiles(collected);
-      setErrors([...result.errors, ...sourceResult.errors]);
-      setWarnings(sourceResult.warnings);
-    } catch (error: any) {
-      Alert.alert('Yapılandırma oluşturulamadı', error?.message || 'Bilinmeyen hata.');
-    } finally { setBusy(false); }
-  };
+  useEffect(() => { if (selected) inspect(); else { setFiles([]); setErrors([]); setWarnings([]); } }, [projectId]);
 
   const exportLocalPackage = async () => {
     if (!selected) return;
     setBusy(true);
     try {
       const collected = await collect(root + selected.id + '/');
-      const result = validate(collected);
-      const sourceResult = inspectSources(collected);
-      const allErrors = [...result.errors, ...sourceResult.errors];
-      setFiles(collected); setErrors(allErrors); setWarnings(sourceResult.warnings);
+      const config = validate(collected), source = inspectSources(collected);
+      const allErrors = [...config.errors,...source.errors];
+      setFiles(collected); setErrors(allErrors); setWarnings(source.warnings);
       if (allErrors.length) throw new Error(allErrors.join('\\n'));
-      const bytes = collected.reduce((sum, f) => sum + (f.encoding === 'base64' ? Math.floor(f.content.length * 3 / 4) : unescape(encodeURIComponent(f.content)).length), 0);
+      const bytes = collected.reduce((sum,f) => sum + (f.encoding === 'base64' ? Math.floor(f.content.length * 3 / 4) : new TextEncoder().encode(f.content).length),0);
       if (bytes > MAX_BYTES) throw new Error('Derleme paketi 15 MB sınırını aşıyor.');
-      const app = result.appData.expo;
+      const app = config.appData.expo;
       const body = {
-        format: 'ATOLYE360_BUILD_REQUEST_V1', id: Date.now().toString(36),
-        createdAt: new Date().toISOString(), project: { id: selected.id, name: selected.name },
-        target: 'android', profile,
-        app: { name: app.name, slug: app.slug, version: app.version, package: app.android.package, versionCode: app.android.versionCode || null },
-        runtime: { node: '20', packageManager: 'npm', framework: 'expo' }, files: collected
+        format:'ATOLYE360_BUILD_REQUEST_V1', id:Date.now().toString(36),
+        createdAt:new Date().toISOString(), project:{id:selected.id,name:selected.name},
+        target:'android', profile,
+        app:{name:app.name,slug:app.slug,version:app.version,package:app.android.package,versionCode:app.android.versionCode || null},
+        runtime:{node:'20',packageManager:'npm',framework:'expo'}, files:collected
       };
-      const dir = (FileSystem.cacheDirectory || FileSystem.documentDirectory || '') + 'atolye360/';
-      await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
-      const target = dir + 'ATOLYE360_BUILD_REQUEST.json';
-      await FileSystem.writeAsStringAsync(target, JSON.stringify(body));
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(target, { mimeType: 'application/json', dialogTitle: 'Kaynak paketini paylaş' });
-      } else {
-        Alert.alert('Paket hazır', target);
-      }
-    } catch (error: any) { Alert.alert('Paket oluşturulamadı', error?.message || 'Bilinmeyen hata.'); }
+      const dir = (FileSystem.documentDirectory || '') + 'atolye360/build-requests/';
+      await FileSystem.makeDirectoryAsync(dir,{intermediates:true});
+      const target = dir + safeArtifactName(selected.name) + '-' + Date.now() + '-BUILD_REQUEST.json';
+      await FileSystem.writeAsStringAsync(target,JSON.stringify(body));
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(target,{mimeType:'application/json',dialogTitle:'Yerel derleme paketini Termux ile paylaş'});
+      else Alert.alert('Paket hazır',target);
+      Alert.alert('Derleme paketi hazır','Kaynaklar telefonda paketlendi. Android derlemesi için aynı telefondaki Termux ortamında build-local/build.mjs çalıştırılır. GitHub hesabı veya bulut derlemesi gerekmez.');
+    } catch (error: any) { Alert.alert('Paket oluşturulamadı',error?.message || 'Bilinmeyen hata.'); }
     finally { setBusy(false); }
+  };
+
+  const importApk = async () => {
+    setBusy(true);
+    try {
+      const picked = await DocumentPicker.getDocumentAsync({
+        type:['application/vnd.android.package-archive','application/octet-stream'],
+        copyToCacheDirectory:true,
+        multiple:false
+      });
+      if (picked.canceled || !picked.assets?.[0]) return;
+      const asset = picked.assets[0];
+      if (!asset.name.toLowerCase().endsWith('.apk')) throw new Error('Seçilen dosya APK değil.');
+      const info = await FileSystem.getInfoAsync(asset.uri);
+      if (!info.exists || (typeof info.size === 'number' && info.size <= 0)) throw new Error('APK dosyası boş veya okunamıyor.');
+      const dir = (FileSystem.documentDirectory || '') + 'atolye360/apk/';
+      await FileSystem.makeDirectoryAsync(dir,{intermediates:true});
+      const target = dir + Date.now() + '-' + safeArtifactName(asset.name);
+      await FileSystem.copyAsync({from:asset.uri,to:target});
+      setSavedApk(target);
+      Alert.alert('APK ATÖLYE360 içine alındı','Dosya uygulamanın kalıcı alanına kopyalandı. Şimdi Paylaş/Yükle ile Android paket yükleyicisine aktarabilirsin.');
+    } catch (error: any) { Alert.alert('APK içe aktarılamadı',error?.message || 'Dosya okunamadı.'); }
+    finally { setBusy(false); }
+  };
+
+  const shareApk = async () => {
+    if (!savedApk) return;
+    try {
+      if (!(await Sharing.isAvailableAsync())) throw new Error('Bu cihazda dosya paylaşımı kullanılamıyor.');
+      await Sharing.shareAsync(savedApk,{mimeType:'application/vnd.android.package-archive',dialogTitle:'APK dosyasını yükle veya paylaş'});
+    } catch (error: any) { Alert.alert('APK açılamadı',error?.message || 'Dosya paylaşılamadı.'); }
   };
 
   const exportDiagnosticReport = async () => {
@@ -200,41 +177,36 @@ export default function BuildCenter({ projects, root }: Props) {
     setBusy(true);
     try {
       const collected = await collect(root + selected.id + '/');
-      const config = validate(collected);
-      const source = inspectSources(collected);
+      const config = validate(collected), source = inspectSources(collected);
       const report = {
-        format: 'ATOLYE360_DIAGNOSTIC_REPORT_V1',
-        generatedAt: new Date().toISOString(),
-        project: { id: selected.id, name: selected.name },
-        summary: { scannedFiles: collected.length, errors: config.errors.length + source.errors.length, warnings: source.warnings.length },
-        errors: [...config.errors, ...source.errors],
-        warnings: source.warnings,
-        scannedPaths: collected.map(file => file.path),
-        note: 'Bu statik kaynak taramasıdır; Android gerçek derleme sonucu değildir.'
+        format:'ATOLYE360_DIAGNOSTIC_REPORT_V1',generatedAt:new Date().toISOString(),
+        project:{id:selected.id,name:selected.name},
+        summary:{scannedFiles:collected.length,errors:config.errors.length + source.errors.length,warnings:source.warnings.length},
+        errors:[...config.errors,...source.errors],warnings:source.warnings,
+        scannedPaths:collected.map(file=>file.path),
+        note:'Bu statik kaynak taramasıdır; Android gerçek derleme sonucu değildir.'
       };
-      const dir = (FileSystem.cacheDirectory || FileSystem.documentDirectory || '') + 'atolye360/reports/';
-      await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+      const dir = (FileSystem.documentDirectory || '') + 'atolye360/reports/';
+      await FileSystem.makeDirectoryAsync(dir,{intermediates:true});
       const target = dir + 'ATOLYE360-RAPOR-' + Date.now() + '.json';
-      await FileSystem.writeAsStringAsync(target, JSON.stringify(report, null, 2));
-      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(target, { mimeType: 'application/json', dialogTitle: 'Hata raporunu paylaş' });
-      else Alert.alert('Rapor hazır', target);
+      await FileSystem.writeAsStringAsync(target,JSON.stringify(report,null,2));
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(target,{mimeType:'application/json',dialogTitle:'Hata raporunu paylaş'});
       setFiles(collected); setErrors(report.errors); setWarnings(report.warnings);
-    } catch (error: any) { Alert.alert('Rapor oluşturulamadı', error?.message || 'Bilinmeyen hata.'); }
+    } catch (error: any) { Alert.alert('Rapor oluşturulamadı',error?.message || 'Bilinmeyen hata.'); }
     finally { setBusy(false); }
   };
 
   return (
     <View style={s.wrap}>
       <View style={s.hero}>
-        <Text style={s.eyebrow}>ATÖLYE360 · CLOUD BUILD</Text>
+        <Text style={s.eyebrow}>ATÖLYE360 · YEREL DERLEME</Text>
         <Text style={s.title}>Android derleme merkezi</Text>
-        <Text style={s.body}>GitHub branch'indeki ATÖLYE360 uygulaması GitHub Actions ile derlenir. Telefonda oluşturduğun ayrı projeler henüz otomatik olarak GitHub'a aktarılmaz.</Text>
+        <Text style={s.body}>Projeni telefonda kontrol et, derleme paketini Termux yerel motoruna gönder ve oluşan APK dosyasını yeniden ATÖLYE360 içine al.</Text>
       </View>
       <View style={s.card}>
-        <Text style={s.reportTitle}>Bulut derleme durumu</Text>
-        <Text style={s.body}>Bu sürümde Android derlemesi GitHub Actions üzerinde yapılır. Telefon içi bağımsız derleme motoru henüz uygulamaya dahil edilmemiştir.</Text>
-        <Text style={s.status}>GitHub Actions: APK + AAB</Text>
-        <Text style={s.body}>APK/AAB çıktıları Actions çalışma kaydında saklanır. Seçili yerel proje için derleme başlatmadan önce kaynaklarının GitHub'a aktarılması gerekir; bu otomatik aktarım henüz bağlı değildir.</Text>
+        <Text style={s.reportTitle}>Yerel APK akışı</Text>
+        <Text style={s.body}>Kaynak paketi cihazda hazırlanır. Termux içindeki yerel derleme motoru Android SDK ve JDK ile APK üretir. Proje kaynakları GitHub'a veya uzak derleme sunucusuna gönderilmez.</Text>
+        <Text style={s.status}>Çıktı: APK · AAB (release imzalama ayarı gerekir)</Text>
       </View>
       <View style={s.card}>
         <Text style={s.label}>Proje</Text>
@@ -245,21 +217,22 @@ export default function BuildCenter({ projects, root }: Props) {
           <Pressable onPress={() => setProfile('aab')} style={[s.profile,profile === 'aab' && s.profileActive]}><Text style={s.optionText}>AAB · Play Store</Text></Pressable>
         </View>
         <Pressable style={[s.secondary,busy && s.disabled]} onPress={inspect} disabled={busy || !selected}><Text style={s.primaryText}>Projeyi kontrol et</Text></Pressable>
-        <Pressable style={[s.secondary,busy && s.disabled]} onPress={exportDiagnosticReport} disabled={busy || !selected}><Text style={s.primaryText}>Hata raporunu dışa aktar ve paylaş</Text></Pressable>
-        {errors.some(e => e === 'package.json bulunamadı.' || e === 'app.json bulunamadı.') ? (
-          <Pressable style={[s.secondary,busy && s.disabled]} onPress={createMissingProjectConfig} disabled={busy || !selected}>
-            <Text style={s.primaryText}>Eksik proje dosyalarını oluştur</Text>
-          </Pressable>
-        ) : null}
+        <Pressable style={[s.secondary,busy && s.disabled]} onPress={exportDiagnosticReport} disabled={busy || !selected}><Text style={s.primaryText}>Hata raporunu dışa aktar</Text></Pressable>
         <View style={s.report}>
           <Text style={s.reportTitle}>Ön kontrol sonucu</Text>
           {errors.length ? errors.map((e,i)=><Text key={'e'+i} style={s.error}>• {e}</Text>) : <Text style={s.ok}>{files.length ? '✓ Kritik yerel kontrol hatası bulunmadı.' : 'Kontrol bekleniyor.'}</Text>}
           {warnings.map((w,i)=><Text key={'w'+i} style={s.body}>⚠ {w}</Text>)}
-          <Text style={s.body}>{files.length} kaynak dosyası tarandı. JSON, temel proje ayarları, yerel import yolları ve birleştirme işaretleri kontrol edilir. Bu tarama TypeScript derleyicisinin yerini tutmaz.</Text>
+          <Text style={s.body}>{files.length} kaynak dosyası tarandı. JSON, proje ayarları, yerel import yolları ve birleştirme işaretleri kontrol edilir. Bu tarama tam TypeScript derlemesi değildir.</Text>
         </View>
-        <Pressable style={[s.primary,(busy || !selected || errors.length > 0) && s.disabled]} onPress={exportLocalPackage} disabled={busy || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>Yerel derleme paketini dışa aktar</Text>}</Pressable>
+        <Pressable style={[s.primary,(busy || !selected || errors.length > 0) && s.disabled]} onPress={exportLocalPackage} disabled={busy || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>Yerel APK derleme paketi oluştur</Text>}</Pressable>
       </View>
-      <Text style={s.foot}>APK profili test amaçlı debug APK üretir. AAB için release imzalama ayrıca kurulmalıdır. Telefon içi derleme motoru ve yerel projeyi GitHub'a otomatik aktarma bu sürümde henüz mevcut değildir. APK/AAB çıktıları GitHub Actions ile üretilir.</Text>
+      <View style={s.card}>
+        <Text style={s.reportTitle}>APK'yı ATÖLYE360'a al</Text>
+        <Text style={s.body}>Termux derleme çıktısını veya başka bir APK dosyasını seç. ATÖLYE360 dosyayı kendi kalıcı alanına kopyalar.</Text>
+        <Pressable style={[s.secondary,busy && s.disabled]} onPress={importApk} disabled={busy}><Text style={s.primaryText}>APK dosyası seç ve içe aktar</Text></Pressable>
+        {savedApk ? <><Text style={s.ok}>✓ APK hazır: {savedApk.split('/').pop()}</Text><Pressable style={s.primary} onPress={shareApk}><Text style={s.primaryText}>APK'yı paylaş / yüklemeye aktar</Text></Pressable></> : null}
+      </View>
+      <Text style={s.foot}>Önemli: Android uygulama güvenlik sınırları nedeniyle derleme motoru ayrı bir Termux sürecinde çalışır. ATÖLYE360 kaynak paketini hazırlar ve APK çıktısını geri alır. İlk cihaz içi derleme, Termux üzerinde Android SDK/JDK kurulumundan sonra gerçek telefonda doğrulanmalıdır. Bu sürüm doğrudan tek dokunuşla derleme yaptığını iddia etmez.</Text>
     </View>
   );
 }
@@ -281,14 +254,10 @@ const s = StyleSheet.create({
   secondary:{backgroundColor:'#24435E',borderRadius:10,padding:12,alignItems:'center',minHeight:42,justifyContent:'center'},
   primaryText:{color:'#FFF',fontSize:12,fontWeight:'900'},
   disabled:{opacity:0.45},
-  input:{backgroundColor:'#091F34',borderColor:'#34536D',borderWidth:1,borderRadius:9,padding:12,color:'#FFF',fontSize:12},
   report:{backgroundColor:'#0B2239',borderRadius:10,padding:12,gap:6},
   reportTitle:{color:'#FFF',fontSize:13,fontWeight:'900'},
   error:{color:'#FFB6A8',fontSize:11,lineHeight:16},
   ok:{color:'#8DE2BD',fontSize:11,fontWeight:'800'},
-  job:{paddingVertical:9,borderBottomWidth:1,borderBottomColor:'#24445E'},
   status:{color:'#8DD2FF',fontSize:10,fontWeight:'800'},
-  smallButton:{backgroundColor:'#24435E',paddingVertical:8,paddingHorizontal:10,borderRadius:8},
-  smallText:{color:'#D8E7F3',fontSize:10,fontWeight:'800'},
   foot:{color:'#728CA3',fontSize:10,lineHeight:16}
 });
