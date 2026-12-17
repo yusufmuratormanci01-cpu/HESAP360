@@ -27,3 +27,11 @@ The current APK build pipeline still uses the existing CI workflow. Removing tha
 npm install
 npx expo start
 ```
+
+
+## Version 0.3.2 — Direct AI assistant
+- Adds an in-app OpenAI API chat to the AI Bridge.
+- Reads selected project's non-secret text files as context (up to 60 KB).
+- Stores the user-provided API key in Android secure storage (Expo SecureStore).
+- API usage is billed separately from ChatGPT subscriptions. A server-side proxy is recommended before production use.
+- The assistant proposes code; it does not silently modify project files. Existing reviewed patch import remains available.
