@@ -3,6 +3,8 @@
 ATÖLYE360'ın tek amacı: AI ile üretilen kaynak kodunu denetlemek ve Android APK/AAB çıktısı oluşturmak.
 
 ## v0.9.0
+- Doğrudan OpenAI kod üretimi: seçili projenin gizli olmayan kaynakları bağlama eklenir; API anahtarı SecureStore'da tutulur.
+- AI değişiklikleri `ATOLYE360_AI_PATCH_V1` biçiminde üretilir; onayla uygulanır ve öncesinde otomatik sürüm noktası alınır.
 - TypeScript statik denetimi: `npm run typecheck`.
 - Expo yapılandırma ve bağımlılık denetimi: `npx expo-doctor`.
 - Android release APK üretimi.
