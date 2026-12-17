@@ -103,6 +103,7 @@ export default function BuildCenter({ projects, root }: Props) {
   const [savedApk, setSavedApk] = useState<string | null>(null);
   const [termuxBuilding, setTermuxBuilding] = useState(false);
   const [termuxBuildStatus, setTermuxBuildStatus] = useState('');
+  const [termuxBuildStartedAt, setTermuxBuildStartedAt] = useState(0);
   const [termuxBuildLog, setTermuxBuildLog] = useState('');
   const selected = projects.find(p => p.id === projectId);
 
@@ -185,6 +186,7 @@ export default function BuildCenter({ projects, root }: Props) {
       };
       const started = await TermuxBridge.startBuild(JSON.stringify(body), buildEngine.source);
       setTermuxBuildStatus(started.status);
+      setTermuxBuildStartedAt(Date.now());
       setTermuxBuilding(true);
       Alert.alert('Yerel derleme başlatıldı', 'ATÖLYE360, derleme talebini aynı telefondaki Termux motoruna gönderdi. İşlem bitince APK otomatik olarak ATÖLYE360 içine alınacak.');
     } catch (error: any) {
@@ -202,14 +204,23 @@ export default function BuildCenter({ projects, root }: Props) {
         if (!active) return;
         setTermuxBuildStatus(result.status);
         setTermuxBuildLog(result.log || '');
+        if ((result.status === 'running' || result.status === 'missing') && termuxBuildStartedAt > 0 && Date.now() - termuxBuildStartedAt > 60000 && !(result.log || '').trim()) {
+          setTermuxBuilding(false);
+          setTermuxBuildStartedAt(0);
+          setTermuxBuildStatus('failed');
+          Alert.alert('Termux başlatılamadı', 'Termux RUN_COMMAND servisi başlamadı. allow-external-apps=true ayarını, depolama iznini ve ATÖLYE360 komut iznini kontrol et.');
+          return;
+        }
         if (result.status === 'success') {
           const uri = await TermuxBridge.collectApk();
           if (!active) return;
           setSavedApk(uri);
           setTermuxBuilding(false);
+          setTermuxBuildStartedAt(0);
           Alert.alert('APK hazır', 'APK dosyası otomatik olarak ATÖLYE360 içine alındı.');
         } else if (result.status === 'failed') {
           setTermuxBuilding(false);
+          setTermuxBuildStartedAt(0);
           Alert.alert('Derleme başarısız', (result.message || 'Termux derleme hatası.') + (result.log ? '\\n\\n' + result.log.slice(-1800) : ''));
         }
       } catch (error: any) {
@@ -220,7 +231,7 @@ export default function BuildCenter({ projects, root }: Props) {
     const timer = setInterval(poll, 3000);
     poll();
     return () => { active = false; clearInterval(timer); };
-  }, [termuxBuilding]);
+  }, [termuxBuilding, termuxBuildStartedAt]);
 
   const importApk = async () => {
     setBusy(true);
