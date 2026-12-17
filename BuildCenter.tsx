@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Pressable, StyleSheet, Text, View, Platform } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, Pressable, StyleSheet, Text, View, Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
@@ -12,6 +12,18 @@ type TermuxBridgeNative = {
   collectApk(): Promise<string>;
 };
 const TermuxBridge = requireNativeModule<TermuxBridgeNative>('TermuxBridge');
+
+function waitUntilAppIsActive(): Promise<void> {
+  if (AppState.currentState === 'active') return new Promise(resolve => requestAnimationFrame(() => resolve()));
+  return new Promise(resolve => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        subscription.remove();
+        setTimeout(resolve, 450);
+      }
+    });
+  });
+}
 
 type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
 type Props = { projects: Project[]; root: string };
@@ -227,6 +239,12 @@ export default function BuildCenter({ projects, root }: Props) {
         app:{name:app.name,slug:app.slug,version:app.version,package:app.android.package,versionCode:app.android.versionCode || null},
         runtime:{node:'20',packageManager:'npm',framework:'expo'}, files:collected
       };
+      // Android 12+ rejects Termux service starts while the host app is backgrounded.
+      // If the user leaves during source collection, wait until ATÖLYE360 is active again.
+      if (AppState.currentState !== 'active') {
+        setTermuxBuildStatus('waiting_for_foreground');
+        await waitUntilAppIsActive();
+      }
       const started = await TermuxBridge.startBuild(JSON.stringify(body), buildEngine.source);
       setTermuxBuildStatus(started.status);
       setTermuxBuildStartedAt(Date.now());
