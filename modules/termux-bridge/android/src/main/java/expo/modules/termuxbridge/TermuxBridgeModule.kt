@@ -22,6 +22,7 @@ class TermuxBridgeModule : Module() {
 
     AsyncFunction("startBuild") { requestJson: String, buildScript: String ->
       val context = appContext.reactContext ?: throw IllegalStateException("Android bağlamı bulunamadı.")
+      val activity = appContext.currentActivity ?: throw IllegalStateException("ATÖLYE360 ekranı ön planda değil. Uygulamayı açık tutup yeniden başlat.")
       val termuxPackage = "com.termux"
       try {
         context.packageManager.getPackageInfo(termuxPackage, 0)
@@ -48,10 +49,13 @@ class TermuxBridgeModule : Module() {
         putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash")
         putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-lc", command))
         putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
-        putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
+        putExtra("com.termux.RUN_COMMAND_BACKGROUND", false)
         putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0")
       }
-      context.startService(intent) ?: throw IllegalStateException("Termux derleme servisi başlatılamadı.")
+      // Start from the resumed host Activity, not the React application context.
+      // This preserves Android's user-visible foreground-start exemption.
+      val started = activity.startService(intent)
+      if (started == null) throw IllegalStateException("Termux derleme servisi başlatılamadı. Termux'un RUN_COMMAND desteğini kontrol et.")
       mapOf("status" to "started", "workspacePath" to path)
     }
 
