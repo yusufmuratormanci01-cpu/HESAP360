@@ -43,7 +43,7 @@ async function collectFiles(folder: string, prefix = ''): Promise<SourceFile[]> 
 export default function LocalAIBridge({ projects, root }: Props) {
   const [selectedId, setSelectedId] = useState('');
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('Bir proje seçerek ChatGPT çalışma paketi oluşturabilirsin.');
+  const [status, setStatus] = useState('Bir proje seçerek Kalıcı proje dosyalarınla AI kodlama akışını birlikte kullanabilirsin.');
 
   useEffect(() => {
     if (!selectedId && projects.length) setSelectedId(projects[0].id);
@@ -131,6 +131,24 @@ export default function LocalAIBridge({ projects, root }: Props) {
           { text: 'Vazgeç', style: 'cancel', onPress: () => setBusy(false) },
           { text: 'Uygula', onPress: async () => {
             try {
+              // Automatic rollback point: preserve the complete current text source before AI edits.
+              const currentFiles = await collectFiles(root + selected.id + '/');
+              const snapshotFiles = [];
+              let snapshotBytes = 0;
+              for (const file of currentFiles) {
+                const content = await FileSystem.readAsStringAsync(file.uri);
+                snapshotBytes += unescape(encodeURIComponent(content)).length;
+                if (snapshotBytes > 10 * 1024 * 1024) throw new Error('Otomatik geri dönüş noktası 10 MB sınırını aşıyor; değişiklik uygulanmadı.');
+                snapshotFiles.push({ path: file.path, content });
+              }
+              const createdAt = new Date().toISOString();
+              const snapshotId = Date.now().toString(36);
+              const snapshotDir = root + 'versions/' + selected.id + '/';
+              await FileSystem.makeDirectoryAsync(snapshotDir, { intermediates: true });
+              await FileSystem.writeAsStringAsync(snapshotDir + snapshotId + '.json', JSON.stringify({
+                format: 'ATOLYE360_VERSION_V1', id: snapshotId, name: selected.name,
+                createdAt, projectId: selected.id, files: snapshotFiles
+              }));
               const base = root + selected.id + '/';
               for (const operation of operations) {
                 const parts = operation.path.split('/');
@@ -160,7 +178,7 @@ export default function LocalAIBridge({ projects, root }: Props) {
   return (
     <View style={s.wrap}>
       <View style={s.hero}>
-        <Text style={s.eyebrow}>ATÖLYE360 · 0.6.0</Text>
+        <Text style={s.eyebrow}>ATÖLYE360 · 0.8.0</Text>
         <Text style={s.title}>Yerel yapay zekâ çalışma köprüsü</Text>
         <Text style={s.body}>GitHub bağlantısı olmadan proje kaynaklarını ChatGPT ile paylaşmak ve hazırlanan dosya değişikliklerini doğrudan telefondaki projeye uygulamak için güvenli çalışma paketi.</Text>
       </View>
@@ -185,14 +203,14 @@ export default function LocalAIBridge({ projects, root }: Props) {
         <Text style={s.infoTitle}>Nasıl çalışır?</Text>
         <Text style={s.infoBody}>1. Proje kaynakları JSON çalışma paketi olarak paylaşılır.</Text>
         <Text style={s.infoBody}>2. ChatGPT dosyaları inceler ve değişiklikleri ATOLYE360_AI_PATCH_V1 biçiminde hazırlar.</Text>
-        <Text style={s.infoBody}>3. Değişiklik paketini seçip onayladığında dosyalar yerel projeye yazılır.</Text>
+        <Text style={s.infoBody}>3. Uygulamadan önce otomatik geri dönüş noktası oluşturulur; onayından sonra dosyalar yerel projeye yazılır.</Text>
       </View>
       <View style={s.info}>
         <Text style={s.infoTitle}>Güvenlik ve sınırlar</Text>
         <Text style={s.infoBody}>• .env, gizli anahtarlar, node_modules ve derleme çıktıları pakete alınmaz.</Text>
         <Text style={s.infoBody}>• En fazla 200 metin dosyası ve toplam 4 MB işlenir.</Text>
         <Text style={s.infoBody}>• Dosya yolları doğrulanır; proje klasörü dışına yazma engellenir.</Text>
-        <Text style={s.infoBody}>• Değişiklikler uygulanmadan önce onay istenir. Silme işlemi desteklenmez.</Text>
+        <Text style={s.infoBody}>• Her AI güncellemesinden önce otomatik sürüm noktası alınır. Silme işlemi desteklenmez.</Text>
       </View>
       <Text style={s.note}>Not: Bu sürüm doğrudan ChatGPT hesabına bağlanmaz. API anahtarı veya GitHub erişimi istemez. Tam otomatik AI bağlantısı ve bağımsız APK/AAB derleme sistemi sonraki aşamalardır.</Text>
     </View>
