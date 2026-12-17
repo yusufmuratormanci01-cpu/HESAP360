@@ -381,7 +381,7 @@ export default function App() {
               <View style={s.settingRow}><Text style={s.settingTitle}>Depolama modeli</Text><Text style={s.settingValue}>Cihaz içi özel alan</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Proje veritabanı</Text><Text style={s.settingValue}>SQLite</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Derleme yaklaşımı</Text><Text style={s.settingValue}>Hibrit (yerel + bulut)</Text></View>
-              <View style={s.infoCard}><Text style={s.infoTitle}>Sıradaki geliştirmeler</Text><Text style={s.infoBody}>Otomatik AI sürüm noktaları ve yerel kod değişiklikleri. Doğrudan ChatGPT API bağlantısı bu sürümde yoktur.</Text></View>
+              <View style={s.infoCard}><Text style={s.infoTitle}>Sıradaki geliştirmeler</Text><Text style={s.infoBody}>Otomatik AI sürüm noktaları ve yerel kod değişiklikleri. Doğrudan OpenAI kod üretimi AI Köprü ekranında çalışır; API anahtarı Android güvenli alanında saklanır.</Text></View>
             </>
           )}
         </ScrollView>
