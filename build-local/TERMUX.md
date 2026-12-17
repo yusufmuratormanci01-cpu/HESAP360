@@ -17,7 +17,7 @@ Termux'u açıp şu komutları çalıştır:
 ```sh
 termux-setup-storage
 pkg update && pkg upgrade
-pkg install nodejs-lts openjdk-17 aapt aapt2 aidl apksigner d8
+pkg install nodejs-lts openjdk-17 aapt aapt2 aidl apksigner
 mkdir -p ~/.termux
 printf 'allow-external-apps=true\n' >> ~/.termux/termux.properties
 termux-reload-settings
