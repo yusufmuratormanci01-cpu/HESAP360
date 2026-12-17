@@ -121,7 +121,7 @@ export default function BuildCenter({ projects, root }: Props) {
       const config = validate(collected), source = inspectSources(collected);
       const allErrors = [...config.errors,...source.errors];
       setFiles(collected); setErrors(allErrors); setWarnings(source.warnings);
-      if (allErrors.length) throw new Error(allErrors.join('\\n'));
+      if (allErrors.length) throw new Error(allErrors.join('\n'));
       const bytes = collected.reduce((sum,f) => sum + (f.encoding === 'base64' ? Math.floor(f.content.length * 3 / 4) : utf8Bytes(f.content)),0);
       if (bytes > MAX_BYTES) throw new Error('Derleme paketi 15 MB sınırını aşıyor.');
       const app = config.appData.expo;
