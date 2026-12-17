@@ -64,7 +64,6 @@ export default function BuildCenter({ projects, root }: Props) {
   const [serverUrl, setServerUrl] = useState('');
   const [token, setToken] = useState('');
   const [connection, setConnection] = useState('Sunucu ayarlanmadı');
-  const [manifest, setManifest] = useState<any>(null);
   const selected = projects.find(p => p.id === projectId);
 
   useEffect(() => {
@@ -153,7 +152,6 @@ export default function BuildCenter({ projects, root }: Props) {
         app: { name: app.name, slug: app.slug, version: app.version, package: app.android.package, versionCode: app.android.versionCode || null },
         runtime: { node: '20', packageManager: 'npm', framework: 'expo' }, files: collected
       };
-      setManifest(body);
       const response = await request('/v1/builds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const remote = await response.json();
       const job: RemoteJob = { id: remote.id, projectName: selected.name, profile, createdAt: new Date().toISOString(), status: remote.status || 'queued', files: collected.length };
