@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import RepositorySync from './RepositorySync';
+
+type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
+type Props = { projects: Project[]; root: string };
 
 const TOKEN_KEY = 'atolye360.github.token';
 const REPO_KEY = 'atolye360.github.repository';
 const BRANCH_KEY = 'atolye360.github.branch';
 
-export default function GitHubBridge() {
+export default function GitHubBridge({ projects, root }: Props) {
   const [token, setToken] = useState('');
   const [repository, setRepository] = useState('yusufmuratormanci01-cpu/hesap360-android');
   const [branch, setBranch] = useState('main');
@@ -103,6 +107,8 @@ export default function GitHubBridge() {
         <View style={s.statusRow}><View style={[s.dot, connected && s.dotOk]}/><Text style={s.status}>{status}</Text></View>
         <Pressable style={s.secondary} onPress={forgetConnection}><Text style={s.secondaryText}>Kayıtlı bağlantıyı kaldır</Text></Pressable>
       </View>
+
+      <RepositorySync projects={projects} root={root} />
 
       <View style={s.info}>
         <Text style={s.infoTitle}>Erişim nasıl çalışacak?</Text>
