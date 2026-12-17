@@ -6,6 +6,7 @@ on:
       - 'App.tsx'
       - 'BuildCenter.tsx'
       - 'LocalAIBridge.tsx'
+      - 'DirectAIChat.tsx'
       - 'LocalVersionHistory.tsx'
       - 'app.json'
       - 'package.json'
