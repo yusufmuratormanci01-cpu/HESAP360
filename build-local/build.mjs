@@ -8,7 +8,11 @@ if (!input) {
   console.error('Kullanım: npm run build:android -- <ATOLYE360_BUILD_REQUEST.json>');
   process.exit(2);
 }
-const fail = (message) => { console.error('HATA: ' + message); process.exit(1); };
+const fail = (message) => { throw new Error(message); };
+const statusPath = process.env.ATOLYE360_STATUS_FILE || path.resolve('build-status.json');
+const setStatus = async (status, message = '', extra = {}) => {
+  await fs.writeFile(statusPath, JSON.stringify({ status, message, ...extra, updatedAt: new Date().toISOString() }));
+};
 const run = (command, args, cwd, env = {}) => new Promise((resolve, reject) => {
   const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: 'inherit' });
   child.on('error', reject);
@@ -21,6 +25,7 @@ const safePath = (value) => {
   return true;
 };
 try {
+  await setStatus('running', 'Derleme paketi okunuyor.');
   const raw = await fs.readFile(path.resolve(input), 'utf8');
   const request = JSON.parse(raw);
   if (request.format !== 'ATOLYE360_BUILD_REQUEST_V1' || request.target !== 'android') fail('Geçersiz ATÖLYE360 derleme paketi.');
@@ -51,15 +56,26 @@ try {
   if (!pkg.dependencies?.expo || !app.expo?.android?.package) fail('Expo bağımlılığı veya Android paket kimliği eksik.');
   if (!process.env.ANDROID_HOME && !process.env.ANDROID_SDK_ROOT) fail('ANDROID_HOME / ANDROID_SDK_ROOT tanımlı değil. Android SDK kurulumunu kontrol et.');
   if (!process.env.JAVA_HOME) console.warn('UYARI: JAVA_HOME tanımlı değil; sistem Java kurulumu kullanılacak.');
+  const sdkRoot = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
+  const aapt2 = path.join(sdkRoot, 'build-tools', '36.0.0', 'aapt2');
+  try {
+    await fs.access(aapt2);
+    await run(aapt2, ['version'], root);
+  } catch {
+    throw new Error('Android SDK aapt2 bu telefonda çalıştırılamıyor veya eksik. ARM64 uyumlu Android SDK Build Tools 36.0.0 gerekli.');
+  }
   console.log('\\nATÖLYE360 yerel derleme başladı: ' + (request.project?.name || 'Proje'));
   console.log('Kaynaklar bu cihazda işlenir; GitHub Actions veya uzak derleme sunucusu kullanılmaz.\\n');
+  await setStatus('installing', 'Proje bağımlılıkları kuruluyor.');
   await run('npm', ['install', '--no-audit', '--no-fund'], root);
+  await setStatus('prebuild', 'Android proje dosyaları hazırlanıyor.');
   await run('npx', ['expo', 'prebuild', '--platform', 'android', '--non-interactive'], root);
   const android = path.join(root, 'android');
   const gradle = path.join(android, 'gradlew');
   await fs.access(gradle);
   await fs.chmod(gradle, 0o755);
   const task = request.profile === 'apk' ? ':app:assembleDebug' : ':app:bundleRelease';
+  await setStatus('building', 'Gradle APK derlemesi çalışıyor.');
   await run('bash', [gradle, task, '--no-daemon'], android);
   const artifact = request.profile === 'apk'
     ? path.join(android, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk')
@@ -71,10 +87,12 @@ try {
   let outputDir = process.env.ATOLYE360_OUTPUT_DIR || path.join(process.env.HOME || process.cwd(), 'storage', 'downloads', 'ATOLYE360');
   try { await fs.mkdir(outputDir, { recursive: true }); }
   catch { outputDir = path.resolve('atolye360-output'); await fs.mkdir(outputDir, { recursive: true }); }
-  const output = path.join(outputDir, safeProject + '-' + Date.now() + '.' + ext);
+  const output = path.join(outputDir, request.profile === 'apk' ? 'ATOLYE360-latest.apk' : safeProject + '-' + Date.now() + '.' + ext);
   await fs.copyFile(artifact, output);
+  await setStatus('success', 'APK başarıyla oluşturuldu.', { outputPath: output, sizeBytes: stat.size });
   console.log('\\nBAŞARILI: ' + output);
   console.log('ATÖLYE360 > Derleme Merkezi > APK dosyası seç ve içe aktar adımıyla APK uygulamaya geri alınabilir.');
 } catch (error) {
+  await setStatus('failed', error?.message || String(error)).catch(() => {});
   fail(error?.message || String(error));
 }
