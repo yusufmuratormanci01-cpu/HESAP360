@@ -7,7 +7,7 @@ Yerel öncelikli Android geliştirme atölyesi.
 - Proje paketi ve derleme motoru telefondaki ortak Downloads alanına yazılır; npm/Gradle çalışma alanı Termux'un özel depolamasında tutulur.
 - Derleme durumu ATÖLYE360 içinde izlenir; başarılı APK uygulamanın özel alanına kopyalanır.
 - GitHub Actions yalnızca ATÖLYE360 uygulamasının telefona kurulacak güncelleme APK'sını hazırlar. Kullanıcının ATÖLYE360 içinde geliştirdiği projelerin APK'sı Termux üzerinden telefonda üretilir; GitHub bu derlemeye katılmaz.
-- Android SDK aapt2'nin cihaz mimarisinde çalışması gerekir; ARM64 uyumluluğu gerçek telefonda doğrulanmadan APK motoru çalışıyor kabul edilmez.
+- Gradle, Termux'un ARM64 aapt2 aracına yönlendirilir; aidl/zipalign/apksigner gibi mevcut yerel araçlar SDK Build Tools klasörüne bağlanır. Gerçek telefonda doğrulanmadan APK motoru çalışıyor kabul edilmez.
 
 
 
