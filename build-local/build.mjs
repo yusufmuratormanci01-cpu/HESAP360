@@ -59,12 +59,23 @@ try {
   const sdkRoot = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
   const termuxPrefix = process.env.PREFIX;
   if (!termuxPrefix) throw new Error('Termux PREFIX ortam değişkeni bulunamadı.');
+  await fs.access(path.join(sdkRoot, 'platforms', 'android-36', 'android.jar')).catch(() => {
+    throw new Error('Android SDK Platform 36 bulunamadı.');
+  });
+  await fs.access(path.join(sdkRoot, 'build-tools', '36.0.0')).catch(() => {
+    throw new Error('Android SDK Build Tools 36.0.0 bulunamadı.');
+  });
   const aapt2 = path.join(termuxPrefix, 'bin', 'aapt2');
   try {
     await fs.access(aapt2);
     await run(aapt2, ['version'], root);
   } catch {
     throw new Error('Termux ARM64 aapt2 bulunamadı veya çalışmıyor. Termux içinde pkg install aapt2 komutunu çalıştır.');
+  }
+  for (const tool of ['aidl', 'zipalign', 'apksigner']) {
+    await fs.access(path.join(termuxPrefix, 'bin', tool)).catch(() => {
+      throw new Error('Termux ' + tool + ' aracı bulunamadı. Gerekli Termux paketlerini kur.');
+    });
   }
   console.log('\\nATÖLYE360 yerel derleme başladı: ' + (request.project?.name || 'Proje'));
   console.log('Kaynaklar bu cihazda işlenir; GitHub Actions veya uzak derleme sunucusu kullanılmaz.\\n');
