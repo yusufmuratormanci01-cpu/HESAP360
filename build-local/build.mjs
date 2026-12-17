@@ -47,6 +47,9 @@ try {
   console.log('\nATÖLYE360 yerel derleme başladı: ' + (request.project?.name || 'Proje'));
   console.log('Bu işlem aynı cihazdaki Termux ortamında çalışır; uzak sunucu kullanılmaz.\n');
   await run('npm', ['install', '--no-audit', '--no-fund'], root);
+  console.log('1/3 TypeScript ve Expo denetimi...');
+  await run('npm', ['run', 'validate'], root);
+  console.log('2/3 Android proje dosyaları hazırlanıyor...');
   await run('npx', ['expo', 'prebuild', '--platform', 'android', '--non-interactive'], root);
   const android = path.join(root, 'android');
   if (request.profile === 'apk') {
