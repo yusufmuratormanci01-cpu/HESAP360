@@ -45,7 +45,8 @@ class TermuxBridgeModule : Module() {
 
       val path = dir.absolutePath
       val command = "termux-wake-lock >/dev/null 2>&1 || true; trap 'termux-wake-unlock >/dev/null 2>&1 || true' EXIT; WORK=\"\$HOME/.atolye360/work\"; SHARED=\"$path\"; mkdir -p \"\$WORK\" && cp \"\$SHARED/build-request.json\" \"\$WORK/build-request.json\" && cp \"\$SHARED/build.mjs\" \"\$WORK/build.mjs\" && cd \"\$WORK\" && export ANDROID_HOME=\"\$HOME/android-sdk\" ANDROID_SDK_ROOT=\"\$HOME/android-sdk\" ATOLYE360_OUTPUT_DIR=\"\$SHARED\" ATOLYE360_STATUS_FILE=\"\$SHARED/build-status.json\" && node build.mjs build-request.json > \"\$SHARED/build.log\" 2>&1; code=\$?; if [ \"\$code\" -ne 0 ]; then echo '{\"status\":\"failed\",\"message\":\"Termux komutu başarısız oldu. build.log dosyasını kontrol et.\"}' > \"\$SHARED/build-status.json\"; fi"
-      val intent = Intent("com.termux.RUN_COMMAND").apply {\n        action = "com.termux.RUN_COMMAND"
+      val intent = Intent("com.termux.RUN_COMMAND").apply {
+        action = "com.termux.RUN_COMMAND"
         setClassName(termuxPackage, "com.termux.app.RunCommandService")
         putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash")
         putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-lc", command))
