@@ -157,7 +157,7 @@ export default function BuildCenter({ projects, root }: Props) {
         </View>
         <Pressable style={[s.primary,(busy || !selected || errors.length > 0) && s.disabled]} onPress={exportLocalPackage} disabled={busy || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>Yerel derleme paketini dışa aktar</Text>}</Pressable>
       </View>
-      <Text style={s.foot}>APK profili test amaçlı debug APK üretir. AAB için release imzalama ayrıca kurulmalıdır. Yerel derleme henüz telefonda doğrulanmadı; başarılı çıktı üretildiği iddia edilmez.</Text>
+      <Text style={s.foot}>APK profili test kurulumu içindir. AAB çıktısı üretilir; Play Store yayını için gerçek release anahtarıyla imzalama gerekir. Yerel Termux derlemesi cihazda ayrıca doğrulanmalıdır.</Text>
     </View>
   );
 }
