@@ -129,15 +129,10 @@ class TermuxBridgeModule : Module() {
       val log = if (logFile.exists()) logFile.readText().takeLast(12000) else ""
       val currentStatus = status.optString("status", "unknown")
       val updatedAt = status.optLong("updatedAt", 0L)
-      val activeStatuses = setOf("running", "installing", "prebuild", "building")
-      val staleAfterMs = 90_000L
-      val isStale = activeStatuses.contains(currentStatus) && (updatedAt <= 0L || System.currentTimeMillis() - updatedAt > staleAfterMs)
-      if (isStale) {
-        status.put("status", "interrupted")
-          .put("message", "Derleme durumu 90 saniyedir yenilenmedi. Eski/takılı durum temizlendi; yeni derleme başlatılabilir.")
-          .put("updatedAt", System.currentTimeMillis())
-        statusFile.writeText(status.toString())
-      }
+      // A stale heartbeat is not proof that the Termux process died.
+      // Android may suspend the host app or delay file polling while Gradle
+      // continues. Never rewrite an active build as "interrupted" based only
+      // on elapsed wall time; only build.mjs may publish a terminal state.
       mapOf(
         "status" to status.optString("status", "unknown"),
         "startedAt" to status.optLong("startedAt", 0L),
