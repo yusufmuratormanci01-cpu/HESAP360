@@ -72,7 +72,7 @@ export default function LocalAIBridge({ projects, root }: Props) {
         format: 'ATOLYE360_AI_WORKSPACE_V1',
         createdAt: new Date().toISOString(),
         project: { id: selected.id, name: selected.name, description: selected.description },
-        instructions: 'Bu paketi incele. Değişiklik önerilerini ATOLYE360_AI_PATCH_V1 biçiminde JSON olarak döndür. Her dosyada path ve dosyanın tam content alanı bulunsun. Mevcut dosyalar güncellenebilir, yeni dosyalar eklenebilir. Silme işlemi desteklenmez.',
+        instructions: 'Bu projede kıdemli mobil yazılım mühendisi gibi çalış. Önce tüm dosyaları analiz et; gerçek hataları, eksik bağımlılıkları, yanlış import yollarını, güvenlik risklerini ve derlemeyi engelleyen sorunları önem sırasına göre bul. Ardından yalnızca kanıtlanabilir sorunları düzelt; mevcut mimariyi ve kullanıcı arayüzünü gereksiz yere değiştirme. Düzeltilen her dosyanın TAM içeriğini ATOLYE360_AI_PATCH_V1 biçiminde döndür: {format:"ATOLYE360_AI_PATCH_V1",files:[{path:"göreli/yol",content:"dosyanın tam içeriği"}]}. Değişiklik gerekmeyen dosyaları pakete koyma. Silme işlemi desteklenmez. Yanıtta ayrıca bulguları, yapılan düzeltmeleri ve cihazda çalıştırılması gereken testleri kısa raporla.',
         files: payloadFiles
       };
       const directory = (FileSystem.cacheDirectory || root) + 'atolye360-ai/';
@@ -214,7 +214,7 @@ export default function LocalAIBridge({ projects, root }: Props) {
           {busy ? <ActivityIndicator color="#FFFFFF"/> : <Text style={s.primaryText}>Proje paketini oluştur ve paylaş</Text>}
         </Pressable>
         <Pressable style={[s.secondary, (busy || !selected) && s.disabled]} onPress={importPatch} disabled={busy || !selected}>
-          <Text style={s.secondaryText}>ChatGPT değişiklik paketini içe aktar</Text>
+          <Text style={s.secondaryText}>AI hata düzeltme paketini uygula</Text>
         </Pressable>
         <Text style={s.status}>{status}</Text>
       </View>
@@ -222,7 +222,7 @@ export default function LocalAIBridge({ projects, root }: Props) {
       <View style={s.info}>
         <Text style={s.infoTitle}>Nasıl çalışır?</Text>
         <Text style={s.infoBody}>1. Proje kaynakları JSON çalışma paketi olarak paylaşılır.</Text>
-        <Text style={s.infoBody}>2. ChatGPT dosyaları inceler ve değişiklikleri ATOLYE360_AI_PATCH_V1 biçiminde hazırlar.</Text>
+        <Text style={s.infoBody}>2. Yapay zekâ hataları analiz eder, düzeltmeleri ve tam dosya içeriklerini ATOLYE360_AI_PATCH_V1 biçiminde hazırlar.</Text>
         <Text style={s.infoBody}>3. Uygulamadan önce otomatik geri dönüş noktası oluşturulur; onayından sonra dosyalar yerel projeye yazılır.</Text>
       </View>
       <View style={s.info}>
