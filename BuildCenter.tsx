@@ -56,7 +56,7 @@ function validate(files: SourceFile[]) {
   if (!pkg) errors.push('package.json bulunamadı.');
   if (!app) errors.push('app.json bulunamadı.');
   if (!tsconfig) errors.push('tsconfig.json bulunamadı; TypeScript denetimi yapılamaz.');
-  if (!files.some(f => /\\.tsx?$/.test(f.path))) errors.push('TypeScript kaynak dosyası bulunamadı.');
+  if (!files.some(f => /\.tsx?$/.test(f.path))) errors.push('TypeScript kaynak dosyası bulunamadı.');
   let packageData: any = null, appData: any = null;
   try { if (pkg) packageData = JSON.parse(pkg.content); } catch { errors.push('package.json geçerli JSON değil.'); }
   try { if (app) appData = JSON.parse(app.content); } catch { errors.push('app.json geçerli JSON değil.'); }
