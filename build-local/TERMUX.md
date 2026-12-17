@@ -7,7 +7,7 @@ Bu akışta GitHub yalnızca ATÖLYE360 kaynak kodunu güncellemek ve kontrol et
 - Termux (resmî F-Droid veya Termux GitHub sürümü)
 - Termux içinde Node.js 20+ ve JDK 17
 - Android SDK Platform 36 ve Build Tools 36.0.0
-- Termux deposundan gelen ARM64 `aapt2`, `aidl`, `zipalign` ve `apksigner` araçları
+- Termux deposundan gelen ARM64 `aapt2`, `aidl` ve `zipalign` araçları
 - Gradle bağımlılıklarını indirmek için internet ve yeterli boş depolama
 
 ## Bir defalık Termux hazırlığı
@@ -17,7 +17,7 @@ Termux'u açıp şu komutları çalıştır:
 ```sh
 termux-setup-storage
 pkg update && pkg upgrade
-pkg install nodejs-lts openjdk-17 aapt aapt2 aidl apksigner
+pkg install nodejs-lts openjdk-17 aapt aapt2 aidl
 mkdir -p ~/.termux
 printf 'allow-external-apps=true\n' >> ~/.termux/termux.properties
 termux-reload-settings
@@ -25,7 +25,7 @@ termux-reload-settings
 
 Ardından Android Ayarları > Uygulamalar > ATÖLYE360 > İzinler > Ek izinler bölümünden **Termux ortamında komut çalıştırma** iznini ver. ATÖLYE360 bu izni ve Termux kurulumunu denetler.
 
-Android SDK Platform 36 ve Build Tools 36.0.0'ı `$HOME/android-sdk` altında kur. SDK paketindeki x86 yardımcı programları doğrudan kullanılmaz; derleme motoru Termux'un ARM64 `aapt2`, `aidl`, `zipalign` ve `apksigner` araçlarını ilgili SDK yollarına bağlar. `zipalign`, Termux `aapt` paketinden gelir. SDK yolunu Termux'ta tanımla:
+Android SDK Platform 36 ve Build Tools 36.0.0'ı `$HOME/android-sdk` altında kur. SDK paketindeki x86 yardımcı programları doğrudan kullanılmaz; derleme motoru Termux'un ARM64 `aapt2`, `aidl` ve `zipalign` araçlarını ilgili SDK yollarına bağlar. `zipalign`, Termux `aapt` paketinden gelir. SDK yolunu Termux'ta tanımla:
 
 ```sh
 export ANDROID_HOME="$HOME/android-sdk"
