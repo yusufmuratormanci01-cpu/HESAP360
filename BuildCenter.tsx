@@ -105,7 +105,24 @@ export default function BuildCenter({ projects, root }: Props) {
   const [termuxBuildStatus, setTermuxBuildStatus] = useState('');
   const [termuxBuildStartedAt, setTermuxBuildStartedAt] = useState(0);
   const [termuxBuildLog, setTermuxBuildLog] = useState('');
+  const [clockNow, setClockNow] = useState(Date.now());
+  const [buildHistory, setBuildHistory] = useState<number[]>([]);
+  const historyUri = (FileSystem.documentDirectory || '') + 'atolye360/build-duration-history.json';
+  const elapsedSeconds = termuxBuildStartedAt ? Math.max(0, Math.floor((clockNow - termuxBuildStartedAt) / 1000)) : 0;
+  const averageSeconds = buildHistory.length ? Math.round(buildHistory.reduce((sum,n)=>sum+n,0) / buildHistory.length) : 0;
+  const remainingSeconds = averageSeconds ? Math.max(0, averageSeconds - elapsedSeconds) : null;
+  const formatDuration = (seconds:number) => { const m=Math.floor(seconds/60), s=seconds%60; return m ? `${m} dk ${s} sn` : `${s} sn`; };
   const selected = projects.find(p => p.id === projectId);
+
+  useEffect(() => {
+    FileSystem.readAsStringAsync(historyUri).then(raw => { const parsed=JSON.parse(raw); if(Array.isArray(parsed)) setBuildHistory(parsed.filter(n=>Number.isFinite(n)&&n>0).slice(-10)); }).catch(()=>{});
+  }, []);
+
+  useEffect(() => {
+    if (!termuxBuilding) return;
+    const timer=setInterval(()=>setClockNow(Date.now()),1000);
+    return ()=>clearInterval(timer);
+  }, [termuxBuilding]);
 
   useEffect(() => {
     if (!projectId && projects.length) setProjectId(projects[0].id);
@@ -212,6 +229,11 @@ export default function BuildCenter({ projects, root }: Props) {
           return;
         }
         if (result.status === 'success') {
+          const duration=Math.max(1,Math.floor((Date.now()-termuxBuildStartedAt)/1000));
+          const next=[...buildHistory,duration].slice(-10);
+          setBuildHistory(next);
+          await FileSystem.makeDirectoryAsync((FileSystem.documentDirectory || '')+'atolye360/',{intermediates:true}).catch(()=>{});
+          await FileSystem.writeAsStringAsync(historyUri,JSON.stringify(next)).catch(()=>{});
           const uri = await TermuxBridge.collectApk();
           if (!active) return;
           setSavedApk(uri);
@@ -231,7 +253,7 @@ export default function BuildCenter({ projects, root }: Props) {
     const timer = setInterval(poll, 3000);
     poll();
     return () => { active = false; clearInterval(timer); };
-  }, [termuxBuilding, termuxBuildStartedAt]);
+  }, [termuxBuilding, termuxBuildStartedAt, buildHistory]);
 
   const importApk = async () => {
     setBusy(true);
@@ -318,6 +340,12 @@ export default function BuildCenter({ projects, root }: Props) {
         </View>
         <Pressable style={[s.primary,(busy || termuxBuilding || !selected || errors.length > 0) && s.disabled]} onPress={startTermuxBuild} disabled={busy || termuxBuilding || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>ATÖLYE360 içinden APK derle</Text>}</Pressable>
         <Text style={s.body}>Derleme aynı telefondaki Termux ortamında çalışır. İlk kurulumda termux-setup-storage, allow-external-apps=true, ATÖLYE360 için RUN_COMMAND izni, Node.js 20+, JDK 17 ve ARM64 uyumlu Android SDK gerekir.</Text>
+        <View style={s.consoleCard}>
+          <Text style={s.consoleTitle}>DERLEME SÜRESİ TAHMİNİ</Text>
+          <Text style={s.consoleMeta}>Geçen süre: {termuxBuildStartedAt ? formatDuration(elapsedSeconds) : 'Henüz başlamadı'}</Text>
+          <Text style={s.consoleMeta}>Önceki başarılı derlemelerin ortalaması: {averageSeconds ? formatDuration(averageSeconds) : 'İlk başarılı derleme sonrası hesaplanacak'}</Text>
+          <Text style={s.consoleStatus}>{termuxBuilding ? (remainingSeconds === null ? 'Kalan süre: İlk derleme olduğu için henüz hesaplanamıyor.' : `Tahmini kalan süre: ${formatDuration(remainingSeconds)} (geçmiş ortalamaya göre)`) : 'Tahmin, başarılı derlemelerden öğrenilir.'}</Text>
+        </View>
         <View style={s.consoleCard}>
           <Text style={s.consoleTitle}>TERMUX CANLI KONSOL</Text>
           <Text style={s.consoleMeta}>Gerçek komut çıktısı · Son 12.000 karakter</Text>
