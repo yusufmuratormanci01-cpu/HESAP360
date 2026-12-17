@@ -329,7 +329,7 @@ export default function App() {
             autoCorrect={false}
             spellCheck={false}
             placeholder="Kodunu buraya yaz…"
-            placeholderTextColor="#66788A"
+            placeholderTextColor="#70A77B"
           />
           <View style={s.editorActions}>
             <Pressable style={s.secondaryButton} onPress={() => setEditingFile(null)}><Text style={s.secondaryText}>İptal</Text></Pressable>
@@ -342,10 +342,11 @@ export default function App() {
           {screen === 'projects' && (
             <>
               <View style={s.hero}>
-                <Text style={s.heroEyebrow}>ÇALIŞMA ALANIN</Text>
+                <Text pointerEvents="none" style={s.matrixRain}>01001011  10100101  01011010{"\n"}10110100  01001001  11010010</Text>
+                <Text style={s.heroEyebrow}>◈ SİSTEME HOŞ GELDİN · ÇALIŞMA ALANIN</Text>
                 <Text style={s.heroTitle}>Fikirlerini{"\n"}uygulamaya dönüştür.</Text>
                 <Text style={s.heroBody}>Projelerini oluştur, kaynak dosyalarını telefonda sakla ve geliştirme sürecini tek yerden yönet.</Text>
-                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>1.3.1</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
+                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>1.3.5</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
               </View>
               <View style={s.sectionHeader}><Text style={s.sectionTitle}>Projelerim</Text><Text style={s.sectionMeta}>{projects.length} kayıt</Text></View>
               {projects.length === 0 ? (
@@ -429,7 +430,7 @@ export default function App() {
           <View style={s.modalCard}>
             <Text style={s.modalTitle}>{modal === 'project' ? 'Yeni proje oluştur' : 'Yeni dosya oluştur'}</Text>
             <Text style={s.modalHint}>{modal === 'project' ? 'Projenin adını yaz.' : 'Örnek: App.tsx, README.md, styles.css'}</Text>
-            <TextInput value={formName} onChangeText={setFormName} placeholder={modal === 'project' ? 'Proje adı' : 'Dosya adı'} placeholderTextColor="#77899A" style={s.modalInput} autoFocus />
+            <TextInput value={formName} onChangeText={setFormName} placeholder={modal === 'project' ? 'Proje adı' : 'Dosya adı'} placeholderTextColor="#70A77B" style={s.modalInput} autoFocus />
             <View style={s.modalActions}>
               <Pressable style={s.secondaryButton} onPress={() => setModal(null)}><Text style={s.secondaryText}>Vazgeç</Text></Pressable>
               <Pressable style={s.primaryButton} onPress={modal === 'project' ? createProject : createFile} disabled={working || !formName.trim()}><Text style={s.primaryText}>{working ? 'Oluşturuluyor…' : 'Oluştur'}</Text></Pressable>
@@ -442,84 +443,85 @@ export default function App() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#071B30' },
-  center: { flex: 1, backgroundColor: '#071B30', alignItems: 'center', justifyContent: 'center', gap: 14 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 13, gap: 11, backgroundColor: '#102B46', borderBottomWidth: 1, borderBottomColor: '#1C3A55' },
-  brandMark: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#1C6D9D', alignItems: 'center', justifyContent: 'center' },
+  safe: { flex: 1, backgroundColor: '#020905' },
+  center: { flex: 1, backgroundColor: '#020905', alignItems: 'center', justifyContent: 'center', gap: 14 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 13, gap: 11, backgroundColor: '#04150B', borderBottomWidth: 1, borderBottomColor: '#0B4D1B' },
+  brandMark: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#00A83B', alignItems: 'center', justifyContent: 'center' },
   brandMarkText: { color: '#FFFFFF', fontSize: 24, fontWeight: '900' },
   brand: { color: '#FFFFFF', fontSize: 18, fontWeight: '900', letterSpacing: 1.2 },
-  headerSub: { color: '#A9C1D5', fontSize: 11, marginTop: 2 },
-  localBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#173E3A', paddingHorizontal: 9, paddingVertical: 6, borderRadius: 20 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#5BD3A0' },
-  localText: { color: '#8DE2BD', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
-  pageHeading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 15, gap: 10, backgroundColor: '#0B2239' },
+  headerSub: { color: '#A4D8B0', fontSize: 11, marginTop: 2 },
+  localBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#063A18', paddingHorizontal: 9, paddingVertical: 6, borderRadius: 20 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#00FF66' },
+  localText: { color: '#66FF99', fontSize: 9, fontWeight: '900', letterSpacing: 1 },
+  pageHeading: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 15, gap: 10, backgroundColor: '#020B06' },
   pageTitle: { color: '#FFFFFF', fontSize: 21, fontWeight: '800' },
-  pageSub: { color: '#91A9BD', fontSize: 11, marginTop: 4 },
-  addButton: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#176A99', alignItems: 'center', justifyContent: 'center' },
+  pageSub: { color: '#8ABF96', fontSize: 11, marginTop: 4 },
+  addButton: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#008F32', alignItems: 'center', justifyContent: 'center' },
   addButtonText: { color: '#FFFFFF', fontSize: 27, lineHeight: 30, fontWeight: '400' },
   back: { width: 32, alignItems: 'center' },
   backText: { color: '#FFFFFF', fontSize: 34 },
-  content: { padding: 17, paddingBottom: 30, gap: 13, backgroundColor: '#071B30', flexGrow: 1 },
-  hero: { backgroundColor: '#123451', borderRadius: 19, padding: 19, borderWidth: 1, borderColor: '#244C6C', gap: 8 },
-  heroEyebrow: { color: '#69C5FF', fontSize: 10, fontWeight: '900', letterSpacing: 1.5 },
+  content: { padding: 17, paddingBottom: 30, gap: 13, backgroundColor: '#020905', flexGrow: 1 },
+  hero: { backgroundColor: '#061D0C', borderRadius: 19, padding: 19, borderWidth: 1, borderColor: '#087A2A', gap: 8 },
+  heroEyebrow: { color: '#00FF66', fontSize: 10, fontWeight: '900', letterSpacing: 1.5 },
+  matrixRain: { position: 'absolute', right: 8, top: 8, color: '#00FF66', opacity: 0.16, fontSize: 12, lineHeight: 19, fontFamily: 'monospace', textAlign: 'right' },
   heroTitle: { color: '#FFFFFF', fontSize: 27, lineHeight: 33, fontWeight: '900' },
   heroBody: { color: '#B6C9D9', fontSize: 12, lineHeight: 19 },
-  heroStats: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#31516B', paddingTop: 13, marginTop: 7 },
+  heroStats: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#0B5A20', paddingTop: 13, marginTop: 7 },
   statValue: { color: '#FFFFFF', fontSize: 17, fontWeight: '900' },
   statLabel: { color: '#91AFC5', fontSize: 8, fontWeight: '800', marginTop: 3 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   sectionTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  sectionMeta: { color: '#7892A8', fontSize: 11 },
-  projectCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#102B46', borderWidth: 1, borderColor: '#1D3D58', borderRadius: 15, padding: 13 },
-  projectIcon: { width: 43, height: 43, borderRadius: 13, backgroundColor: '#1B567B', alignItems: 'center', justifyContent: 'center' },
+  sectionMeta: { color: '#6C9C75', fontSize: 11 },
+  projectCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#04150B', borderWidth: 1, borderColor: '#0A3B18', borderRadius: 15, padding: 13 },
+  projectIcon: { width: 43, height: 43, borderRadius: 13, backgroundColor: '#075A20', alignItems: 'center', justifyContent: 'center' },
   projectIconText: { color: '#FFFFFF', fontWeight: '900', fontSize: 19 },
   projectName: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
-  projectDescription: { color: '#8FA9BE', fontSize: 10, marginTop: 4 },
+  projectDescription: { color: '#83B88E', fontSize: 10, marginTop: 4 },
   more: { color: '#A9C2D7', fontSize: 16, paddingHorizontal: 5 },
-  empty: { alignItems: 'center', backgroundColor: '#102B46', borderRadius: 17, padding: 23, gap: 9, borderWidth: 1, borderColor: '#1D3D58' },
-  emptyIcon: { color: '#69C5FF', fontSize: 35 },
+  empty: { alignItems: 'center', backgroundColor: '#04150B', borderRadius: 17, padding: 23, gap: 9, borderWidth: 1, borderColor: '#0A3B18' },
+  emptyIcon: { color: '#00FF66', fontSize: 35 },
   emptyTitle: { color: '#FFFFFF', fontWeight: '800', fontSize: 16 },
-  emptyBody: { color: '#91A9BD', fontSize: 12, textAlign: 'center', lineHeight: 18 },
-  infoCard: { backgroundColor: '#102B46', borderRadius: 15, padding: 15, borderWidth: 1, borderColor: '#1D3D58', gap: 6, marginTop: 5 },
+  emptyBody: { color: '#8ABF96', fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  infoCard: { backgroundColor: '#04150B', borderRadius: 15, padding: 15, borderWidth: 1, borderColor: '#0A3B18', gap: 6, marginTop: 5 },
   infoTitle: { color: '#D7E9F8', fontWeight: '800', fontSize: 13 },
   infoBody: { color: '#92AABD', fontSize: 11, lineHeight: 18 },
-  projectBanner: { backgroundColor: '#123451', borderRadius: 16, padding: 16, gap: 5 },
-  bannerLabel: { color: '#69C5FF', fontWeight: '900', fontSize: 9, letterSpacing: 1.3 },
+  projectBanner: { backgroundColor: '#061D0C', borderRadius: 16, padding: 16, gap: 5 },
+  bannerLabel: { color: '#00FF66', fontWeight: '900', fontSize: 9, letterSpacing: 1.3 },
   bannerName: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   bannerDesc: { color: '#A9C2D7', fontSize: 11 },
-  fileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 13, backgroundColor: '#102B46', borderRadius: 13, borderWidth: 1, borderColor: '#1D3D58' },
+  fileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 13, backgroundColor: '#04150B', borderRadius: 13, borderWidth: 1, borderColor: '#0A3B18' },
   fileIcon: { width: 40, height: 40, borderRadius: 11, backgroundColor: '#1A4D6E', alignItems: 'center', justifyContent: 'center' },
   fileIconText: { color: '#9EDAFF', fontSize: 10, fontWeight: '900' },
   fileName: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
   fileMeta: { color: '#8DA7BC', fontSize: 10, marginTop: 4 },
   chevron: { color: '#75A5C7', fontSize: 26 },
-  tabBar: { flexDirection: 'row', backgroundColor: '#0D2740', borderTopWidth: 1, borderTopColor: '#1D3D58', paddingTop: 8, paddingBottom: Platform.OS === 'android' ? 8 : 4 },
+  tabBar: { flexDirection: 'row', backgroundColor: '#031008', borderTopWidth: 1, borderTopColor: '#0A3B18', paddingTop: 8, paddingBottom: Platform.OS === 'android' ? 8 : 4 },
   tab: { flex: 1, alignItems: 'center', gap: 3, paddingVertical: 3 },
   tabIcon: { color: '#718DA5', fontSize: 22, fontWeight: '700' },
-  tabActive: { color: '#69C5FF' },
+  tabActive: { color: '#00FF66' },
   tabLabel: { color: '#718DA5', fontSize: 9, fontWeight: '700' },
   tabLabelActive: { color: '#8DD2FF' },
-  editorBar: { paddingHorizontal: 16, paddingVertical: 9, backgroundColor: '#102B46', flexDirection: 'row', justifyContent: 'space-between' },
+  editorBar: { paddingHorizontal: 16, paddingVertical: 9, backgroundColor: '#04150B', flexDirection: 'row', justifyContent: 'space-between' },
   editorFile: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
   editorHint: { color: '#8DA7BC', fontSize: 10 },
-  editor: { flex: 1, margin: 12, padding: 13, borderRadius: 12, backgroundColor: '#0B2239', borderWidth: 1, borderColor: '#25445F', color: '#D7E8F5', fontFamily: Platform.OS === 'android' ? 'monospace' : 'Courier', fontSize: 12, lineHeight: 19 },
-  editorActions: { flexDirection: 'row', gap: 10, padding: 12, backgroundColor: '#0D2740' },
-  primaryButton: { backgroundColor: '#176A99', borderRadius: 11, paddingHorizontal: 16, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
+  editor: { flex: 1, margin: 12, padding: 13, borderRadius: 12, backgroundColor: '#020B06', borderWidth: 1, borderColor: '#0B5A20', color: '#D7E8F5', fontFamily: Platform.OS === 'android' ? 'monospace' : 'Courier', fontSize: 12, lineHeight: 19 },
+  editorActions: { flexDirection: 'row', gap: 10, padding: 12, backgroundColor: '#031008' },
+  primaryButton: { backgroundColor: '#008F32', borderRadius: 11, paddingHorizontal: 16, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
-  secondaryButton: { backgroundColor: '#1A3B57', borderRadius: 11, paddingHorizontal: 16, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
-  secondaryText: { color: '#C5D9E9', fontSize: 12, fontWeight: '800' },
-  actionCard: { backgroundColor: '#102B46', borderRadius: 16, padding: 16, gap: 9, borderWidth: 1, borderColor: '#1D3D58' },
+  secondaryButton: { backgroundColor: '#073A18', borderRadius: 11, paddingHorizontal: 16, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
+  secondaryText: { color: '#C6F5D0', fontSize: 12, fontWeight: '800' },
+  actionCard: { backgroundColor: '#04150B', borderRadius: 16, padding: 16, gap: 9, borderWidth: 1, borderColor: '#0A3B18' },
   actionTitle: { color: '#FFFFFF', fontSize: 15, fontWeight: '900' },
-  actionBody: { color: '#91A9BD', fontSize: 11, lineHeight: 18 },
+  actionBody: { color: '#8ABF96', fontSize: 11, lineHeight: 18 },
   footnote: { color: '#728CA3', fontSize: 10, lineHeight: 16 },
-  settingRow: { flexDirection: 'row', justifyContent: 'space-between', padding: 14, backgroundColor: '#102B46', borderRadius: 12 },
-  settingTitle: { color: '#AFC4D6', fontSize: 12 },
+  settingRow: { flexDirection: 'row', justifyContent: 'space-between', padding: 14, backgroundColor: '#04150B', borderRadius: 12 },
+  settingTitle: { color: '#B8E8C0', fontSize: 12 },
   settingValue: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   modalShade: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'center', padding: 22 },
-  modalCard: { backgroundColor: '#102B46', borderRadius: 18, padding: 19, borderWidth: 1, borderColor: '#31516B', gap: 10 },
+  modalCard: { backgroundColor: '#04150B', borderRadius: 18, padding: 19, borderWidth: 1, borderColor: '#0B5A20', gap: 10 },
   modalTitle: { color: '#FFFFFF', fontSize: 18, fontWeight: '900' },
-  modalHint: { color: '#9DB4C7', fontSize: 11 },
-  modalInput: { backgroundColor: '#071B30', color: '#FFFFFF', borderRadius: 11, borderWidth: 1, borderColor: '#31516B', padding: 13, fontSize: 14 },
+  modalHint: { color: '#9BCFA5', fontSize: 11 },
+  modalInput: { backgroundColor: '#020905', color: '#FFFFFF', borderRadius: 11, borderWidth: 1, borderColor: '#0B5A20', padding: 13, fontSize: 14 },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 5 },
-  muted: { color: '#AFC4D6', fontSize: 13 }
+  muted: { color: '#B8E8C0', fontSize: 13 }
 });
