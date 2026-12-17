@@ -18,7 +18,7 @@ const BINARY_EXTENSIONS = ['.png','.jpg','.jpeg','.webp','.gif','.ttf','.otf','.
 
 function includePath(path: string) {
   const parts = path.split('/');
-  if (parts.some(p => !p || p === '.' || p === '..' || SKIP.has(p) || p.startsWith('.env'))) return false;
+  if (parts.some(p => !p || p === '.' || p === '..' || SKIP.has(p) || p.startsWith('.env') || ['.npmrc','.pypirc','id_rsa','id_ed25519','credentials','secrets'].includes(p.toLowerCase()))) return false;
   const lower = path.toLowerCase();
   return !['.apk','.aab','.zip','.db','.sqlite','.keystore','.jks','.jar','.class','.so','.dex','.bin'].some(ext => lower.endsWith(ext));
 }
