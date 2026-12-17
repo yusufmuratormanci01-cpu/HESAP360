@@ -15,7 +15,7 @@ SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 AAPT2="$PREFIX/bin/aapt2"
 [ -x "$AAPT2" ] || fail "Termux ARM64 aapt2 bulunamadı. pkg install aapt2 komutunu çalıştır."
 "$AAPT2" version >/dev/null 2>&1 || fail "Termux ARM64 aapt2 çalıştırılamıyor. Termux paketlerini güncelle."
-for tool in aidl zipalign apksigner; do
+for tool in aidl zipalign; do
   [ -x "$PREFIX/bin/$tool" ] || fail "Termux $tool aracı bulunamadı. Gerekli Termux paketlerini kur."
 done
 [ -d "$HOME/storage/downloads" ] || fail "Ortak depolama bağlı değil. Önce termux-setup-storage çalıştır."
