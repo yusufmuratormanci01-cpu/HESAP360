@@ -1,20 +1,28 @@
-# ATÖLYE360
+# ATÖLYE360 v0.9.0
 
-Yerel öncelikli Android geliştirme atölyesi.
+ATÖLYE360'ın tek amacı: AI ile üretilen kaynak kodunu denetlemek ve Android APK/AAB çıktısı oluşturmak.
 
-## Sürüm 0.8.0
-- Projeler ve kaynak dosyaları cihazda SQLite + uygulama dosya alanında kalıcı saklanır.
-- AI çalışma paketi dışa aktarılır; ChatGPT tarafından hazırlanan değişiklik paketi projeye içe aktarılır.
-- Her AI değişiklik uygulamasından önce otomatik yerel sürüm noktası oluşturulur.
-- Sürüm geçmişinden önceki kaynak dosyalar geri yüklenebilir.
-- Gizli dosyalar, bağımlılık klasörleri ve derleme çıktıları AI paketine alınmaz.
-- Android yerel derleme merkezi önceki sürümdeki gibi korunur.
+## v0.9.0
+- TypeScript statik denetimi: `npm run typecheck`.
+- Expo yapılandırma ve bağımlılık denetimi: `npx expo-doctor`.
+- Android release APK üretimi.
+- Android App Bundle (AAB) üretimi.
+- GitHub Actions çıktılarında APK ve AAB ayrı artefaktlar olarak saklanır.
+- Yerel Termux derleme motoru da aynı doğrulama adımlarını çalıştırır.
 
-## AI kodlama akışı
-1. Projeyi AI Köprü ekranından çalışma paketi olarak dışa aktar.
-2. Paketi ChatGPT'ye vererek istenen kod değişikliklerini hazırla.
-3. Dönen ATOLYE360_AI_PATCH_V1 JSON dosyasını içe aktar.
-4. ATÖLYE360 önce otomatik geri dönüş noktası oluşturur; ardından onay verdiğinde dosyaları yazar.
+## GitHub Actions
+`.github/workflows/atolye360-android.yml` workflow'u TypeScript/Expo kontrollerini çalıştırır, Android native projeyi üretir ve APK ile AAB dosyalarını yükler.
 
-## Sınırlar
-Bu sürüm ChatGPT hesabına doğrudan API bağlantısı kurmaz; çalışma paketi içe/dışa aktarma akışını güvenli hale getirir. APK/AAB üretimi için yerel Termux + Android SDK araç zinciri gereklidir ve gerçek cihaz derlemesi ayrıca doğrulanmalıdır.
+## Yerel derleme
+Build Center'dan `ATOLYE360_BUILD_REQUEST_V1` paketi dışa aktarılır. Termux ortamında Node.js 20+, JDK 17 ve Android SDK kurulu olmalıdır.
+
+```sh
+node build-local/build.mjs /path/to/ATOLYE360_BUILD_REQUEST.json
+```
+
+Başarılı çıktı `atolye360-output/` klasörüne yazılır. APK test kurulumu içindir. AAB çıktısı Play Store'a gönderimden önce gerçek release anahtarıyla imzalanmalıdır.
+
+## Sürüm güvenliği
+- v0.8.0 kaynakları bu geliştirme dalında korunur.
+- Bu çalışma HESAP360 uygulama kaynaklarına veya varsayılan dala uygulanmaz.
+- Gerçek cihazda yerel Termux derlemesi ayrıca test edilmeden yerel APK/AAB üretimi başarılı sayılmaz.
