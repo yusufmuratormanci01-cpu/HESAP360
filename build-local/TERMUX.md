@@ -19,9 +19,9 @@ Bu yol, GitHub Actions veya uzak derleme sunucusuna proje kaynağı göndermeden
 1. Termux'u aç.
 2. Android ortak depolama iznini ver: `termux-setup-storage`
 3. Node.js ve Java kur: `pkg update && pkg upgrade`, ardından `pkg install nodejs-lts openjdk-17`
-4. Android SDK Platform 36 ve Build Tools 36.0.0'ı cihazın mimarisiyle uyumlu bir SDK dağıtımından kur.
-5. SDK yolunu ayarla. Örnek: `export ANDROID_HOME="$HOME/android-sdk"` ve `export ANDROID_SDK_ROOT="$ANDROID_HOME"`
-6. Aşağıdaki kontrolleri çalıştır: `bash build-local/termux-preflight.sh`
+6. Android SDK Platform 36 ve Build Tools 36.0.0'ı cihazın mimarisiyle uyumlu bir SDK dağıtımından kur.
+7. SDK yolunu ayarla. Örnek: `export ANDROID_HOME="$HOME/android-sdk"` ve `export ANDROID_SDK_ROOT="$ANDROID_HOME"`
+8. Aşağıdaki kontrolleri çalıştır: `bash build-local/termux-preflight.sh`
 
 ## APK üretimi
 
