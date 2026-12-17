@@ -6,16 +6,6 @@ on:
     branches:
       - atolye360-v1.0.1-local-apk-output
     paths:
-      - '**/*.tsx'
-      - '**/*.ts'
-      - '**/*.kt'
-      - '**/*.js'
-      - '**/*.json'
-      - 'package.json'
-      - 'app.json'
-      - 'modules/**'
-      - 'plugins/**'
-      - 'build-local/**'
       - '.github/workflows/atolye360-android.yml'
   push:
     branches:
