@@ -1,23 +1,29 @@
 # ATOLYE360
 
-ATOLYE360 is a local-first Android development workshop. Version 0.1.0 is the first runnable foundation.
+ATOLYE360 is a local-first Android development workshop.
 
-## Features in this first build
+## Version 0.3.0
 - Local project catalog stored in SQLite
-- Project files stored in the app's private device storage
-- Create projects and text files
-- Edit and save source files on-device
-- Export and restore a JSON backup
-- Hybrid build workflow: local project management, optional GitHub Actions APK build
+- Project source files stored in private device storage
+- Create projects and text files; edit and save source files on-device
+- Export and restore JSON project backups
+- Local AI workspace bridge: export a project source bundle for ChatGPT and import a reviewed patch bundle back into the selected local project
+- No GitHub token or GitHub repository connection is required for the AI file workflow
+
+## AI workspace exchange
+1. In the app, open AI Köprü and export the selected project workspace.
+2. Share the JSON workspace bundle with ChatGPT for review and requested changes.
+3. Import the returned `ATOLYE360_AI_PATCH_V1` JSON patch and approve the file updates.
+
+The bridge excludes environment secrets, build outputs, binary files and generated dependency folders. It limits exchanges to 200 text files and 4 MB. Imported file paths are validated and updates require confirmation. Deleting files is not supported by the patch importer.
+
+This version uses a file-exchange workflow. It does not sign in to a ChatGPT account or call the OpenAI API directly.
+
+## Android builds
+The current APK build pipeline still uses the existing CI workflow. Removing that build dependency requires a separate, tested Android build runner; this is not yet included in 0.3.0.
 
 ## Run
 ```bash
 npm install
 npx expo start
 ```
-
-## Android APK
-Open Actions and run **Build ATOLYE360 Android APK**. The workflow uploads a debug APK artifact.
-
-## Storage and privacy
-Project files are stored in the application's private document directory. Backup export is user-initiated. No cloud sync or AI file access is enabled in this MVP; those require a separate, permissioned bridge and explicit user approval.
