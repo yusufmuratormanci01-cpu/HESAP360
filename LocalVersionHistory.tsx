@@ -100,7 +100,6 @@ export default function LocalVersionHistory({ projects, root }: Props) {
             if (!allowed(file.path)) throw new Error('Geçersiz dosya yolu: ' + file.path);
             const parts = file.path.split('/');
             const name = parts.pop()!;
-            const folder = root + snapshot.id /* replaced below */ + '/';
             const base = root + projectId + '/';
             const directory = base + (parts.length ? parts.join('/') + '/' : '');
             await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
