@@ -87,10 +87,10 @@ try {
   const gradleProperties = path.join(android, 'gradle.properties');
   let gradleConfig = await fs.readFile(gradleProperties, 'utf8').catch(() => '');
   const aaptOverride = 'android.aapt2FromMavenOverride=' + aapt2;
-  if (/^android\\.aapt2FromMavenOverride=.*$/m.test(gradleConfig)) {
-    gradleConfig = gradleConfig.replace(/^android\\.aapt2FromMavenOverride=.*$/m, aaptOverride);
+  if (/^android\.aapt2FromMavenOverride=.*$/m.test(gradleConfig)) {
+    gradleConfig = gradleConfig.replace(/^android\.aapt2FromMavenOverride=.*$/m, aaptOverride);
   } else {
-    gradleConfig += (gradleConfig.endsWith('\\n') || !gradleConfig ? '' : '\\n') + aaptOverride + '\\n';
+    gradleConfig += (gradleConfig.endsWith('\n') || !gradleConfig ? '' : '\n') + aaptOverride + '\n';
   }
   await fs.writeFile(gradleProperties, gradleConfig);
   const gradle = path.join(android, 'gradlew');
