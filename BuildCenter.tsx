@@ -195,18 +195,46 @@ export default function BuildCenter({ projects, root }: Props) {
     finally { setBusy(false); }
   };
 
+  const exportDiagnosticReport = async () => {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const collected = await collect(root + selected.id + '/');
+      const config = validate(collected);
+      const source = inspectSources(collected);
+      const report = {
+        format: 'ATOLYE360_DIAGNOSTIC_REPORT_V1',
+        generatedAt: new Date().toISOString(),
+        project: { id: selected.id, name: selected.name },
+        summary: { scannedFiles: collected.length, errors: config.errors.length + source.errors.length, warnings: source.warnings.length },
+        errors: [...config.errors, ...source.errors],
+        warnings: source.warnings,
+        scannedPaths: collected.map(file => file.path),
+        note: 'Bu statik kaynak taramasıdır; Android gerçek derleme sonucu değildir.'
+      };
+      const dir = (FileSystem.cacheDirectory || FileSystem.documentDirectory || '') + 'atolye360/reports/';
+      await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+      const target = dir + 'ATOLYE360-RAPOR-' + Date.now() + '.json';
+      await FileSystem.writeAsStringAsync(target, JSON.stringify(report, null, 2));
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(target, { mimeType: 'application/json', dialogTitle: 'Hata raporunu paylaş' });
+      else Alert.alert('Rapor hazır', target);
+      setFiles(collected); setErrors(report.errors); setWarnings(report.warnings);
+    } catch (error: any) { Alert.alert('Rapor oluşturulamadı', error?.message || 'Bilinmeyen hata.'); }
+    finally { setBusy(false); }
+  };
+
   return (
     <View style={s.wrap}>
       <View style={s.hero}>
-        <Text style={s.eyebrow}>ATÖLYE360 · LOCAL BUILD</Text>
-        <Text style={s.title}>Yerel derleme merkezi</Text>
-        <Text style={s.body}>Hedefimiz: APK/AAB dosyasını kendi telefonunda üretmek. Bulut derleme sunucusu ve GitHub bağlantısı zorunlu değil.</Text>
+        <Text style={s.eyebrow}>ATÖLYE360 · CLOUD BUILD</Text>
+        <Text style={s.title}>Android derleme merkezi</Text>
+        <Text style={s.body}>Kaynak kodları GitHub branch'inde tutulur. Her güncelleme sonrası GitHub Actions APK ve AAB derlemesini çalıştırır.</Text>
       </View>
       <View style={s.card}>
-        <Text style={s.reportTitle}>Sunucusuz çalışma</Text>
-        <Text style={s.body}>Derleme paketi cihazında hazırlanır. Termux içindeki yerel derleme motoru Node.js, JDK ve Android SDK ile derlemeyi aynı telefonda yapar. Kaynak kod uzak sunucuya gönderilmez.</Text>
-        <Text style={s.status}>Yerel motor: İlk kurulum aşamasında</Text>
-        <Text style={s.body}>Şimdilik paket dışa aktarılır ve Termux'ta build-local/build.mjs komutuyla çalıştırılır. Otomatik uygulama-Termux bağlantısı sonraki aşamadır.</Text>
+        <Text style={s.reportTitle}>Bulut derleme durumu</Text>
+        <Text style={s.body}>Bu sürümde Android derlemesi GitHub Actions üzerinde yapılır. Telefon içi bağımsız derleme motoru henüz uygulamaya dahil edilmemiştir.</Text>
+        <Text style={s.status}>GitHub Actions: APK + AAB</Text>
+        <Text style={s.body}>Derleme çıktıları GitHub Actions çalışma kaydında saklanır ve indirilebilir.</Text>
       </View>
       <View style={s.card}>
         <Text style={s.label}>Proje</Text>
@@ -217,6 +245,7 @@ export default function BuildCenter({ projects, root }: Props) {
           <Pressable onPress={() => setProfile('aab')} style={[s.profile,profile === 'aab' && s.profileActive]}><Text style={s.optionText}>AAB · Play Store</Text></Pressable>
         </View>
         <Pressable style={[s.secondary,busy && s.disabled]} onPress={inspect} disabled={busy || !selected}><Text style={s.primaryText}>Projeyi kontrol et</Text></Pressable>
+        <Pressable style={[s.secondary,busy && s.disabled]} onPress={exportDiagnosticReport} disabled={busy || !selected}><Text style={s.primaryText}>Hata raporunu dışa aktar ve paylaş</Text></Pressable>
         {errors.some(e => e === 'package.json bulunamadı.' || e === 'app.json bulunamadı.') ? (
           <Pressable style={[s.secondary,busy && s.disabled]} onPress={createMissingProjectConfig} disabled={busy || !selected}>
             <Text style={s.primaryText}>Eksik proje dosyalarını oluştur</Text>
@@ -230,7 +259,7 @@ export default function BuildCenter({ projects, root }: Props) {
         </View>
         <Pressable style={[s.primary,(busy || !selected || errors.length > 0) && s.disabled]} onPress={exportLocalPackage} disabled={busy || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>Yerel derleme paketini dışa aktar</Text>}</Pressable>
       </View>
-      <Text style={s.foot}>APK profili test amaçlı debug APK üretir. AAB için release imzalama ayrıca kurulmalıdır. Yerel derleme henüz telefonda doğrulanmadı; başarılı çıktı üretildiği iddia edilmez.</Text>
+      <Text style={s.foot}>APK profili test amaçlı debug APK üretir. AAB için release imzalama ayrıca kurulmalıdır. Telefon içi derleme motoru bu sürümde mevcut değildir. APK/AAB çıktıları GitHub Actions ile üretilir.</Text>
     </View>
   );
 }
