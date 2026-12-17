@@ -1,4 +1,5 @@
 name: ATÖLYE360 Update APK (not project APK builds)
+# Revalidate local Termux bridge Android module configuration
 
 on:
   workflow_dispatch:
