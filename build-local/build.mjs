@@ -14,8 +14,22 @@ const setStatus = async (status, message = '', extra = {}) => {
   let previous = {};
   try { previous = JSON.parse(await fs.readFile(statusPath, 'utf8')); } catch {}
   const startedAt = previous.startedAt || Date.now();
-  await fs.writeFile(statusPath, JSON.stringify({ ...previous, status, message, ...extra, startedAt, updatedAt: new Date().toISOString() }));
+  await fs.writeFile(statusPath, JSON.stringify({ ...previous, status, message, ...extra, startedAt, updatedAt: Date.now() }));
 };
+
+// Refresh this heartbeat during long npm, Expo and Gradle phases.
+const heartbeat = setInterval(() => {
+  fs.readFile(statusPath, 'utf8')
+    .then(raw => {
+      const current = JSON.parse(raw);
+      if (['running', 'installing', 'prebuild', 'building'].includes(current.status)) {
+        current.updatedAt = Date.now();
+        return fs.writeFile(statusPath, JSON.stringify(current));
+      }
+    })
+    .catch(() => {});
+}, 15_000);
+heartbeat.unref?.();
 const run = (command, args, cwd, env = {}) => new Promise((resolve, reject) => {
   const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: 'inherit' });
   child.on('error', reject);
@@ -132,7 +146,9 @@ try {
   await setStatus('success', 'APK başarıyla oluşturuldu.', { outputPath: output, sizeBytes: stat.size });
   console.log('\\nBAŞARILI: ' + output);
   console.log('ATÖLYE360 > Derleme Merkezi > APK dosyası seç ve içe aktar adımıyla APK uygulamaya geri alınabilir.');
+  clearInterval(heartbeat);
 } catch (error) {
+  clearInterval(heartbeat);
   await setStatus('failed', error?.message || String(error)).catch(() => {});
   fail(error?.message || String(error));
 }
