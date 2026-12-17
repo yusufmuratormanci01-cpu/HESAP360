@@ -59,7 +59,7 @@ function inspectSources(files: SourceFile[]) {
   const warnings: string[] = [];
   const paths = new Set(files.map(file => file.path));
   const extensions = ['.ts', '.tsx', '.js', '.jsx', '.json'];
-  const sourceFiles = files.filter(file => /\\.(tsx?|jsx?)$/i.test(file.path));
+  const sourceFiles = files.filter(file => /\.(tsx?|jsx?)$/i.test(file.path));
   for (const file of files) {
     if (file.path.toLowerCase().endsWith('.json')) {
       try { JSON.parse(file.content); } catch { errors.push(file.path + ': JSON sözdizimi hatalı.'); }
@@ -68,16 +68,16 @@ function inspectSources(files: SourceFile[]) {
   for (const file of sourceFiles) {
     if (!file.content.trim()) { warnings.push(file.path + ': Dosya boş.'); continue; }
     if (/^(<<<<<<< |=======|>>>>>>> )/m.test(file.content)) errors.push(file.path + ': Çözülmemiş Git birleştirme işaretleri bulundu.');
-    const importPattern = /(?:from\\s*|import\\s*)['"]([^'"]+)['"]|require\\(\\s*['"]([^'"]+)['"]\\s*\\)/g;
+    const importPattern = /(?:from\s*|import\s*)['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)/g;
     let match: RegExpExecArray | null;
     while ((match = importPattern.exec(file.content))) {
       const specifier = match[1] || match[2];
       if (!specifier?.startsWith('.') || specifier.startsWith('../')) continue;
       const base = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/') + 1) + specifier : specifier;
-      const candidates = [base, ...extensions.map(ext => base + ext), ...extensions.map(ext => base.replace(/\\/$/, '') + '/index' + ext)];
+      const candidates = [base, ...extensions.map(ext => base + ext), ...extensions.map(ext => base.replace(/\/$/, '') + '/index' + ext)];
       if (!candidates.some(candidate => paths.has(candidate))) warnings.push(file.path + ': Yerel import dosyası bulunamadı veya yol takma adı kullanılıyor: ' + specifier);
     }
-    if (/\\b(TODO|FIXME|HACK)\\b/.test(file.content)) warnings.push(file.path + ': Tamamlanmamış TODO/FIXME notu var.');
+    if (/\b(TODO|FIXME|HACK)\b/.test(file.content)) warnings.push(file.path + ': Tamamlanmamış TODO/FIXME notu var.');
   }
   return { errors, warnings };
 }
