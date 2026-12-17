@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
 const TOKEN_KEY = 'atolye360.github.token';
@@ -84,7 +84,7 @@ export default function GitHubBridge() {
   };
 
   return (
-    <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
+    <View style={s.wrap}>
       <View style={s.hero}>
         <Text style={s.eyebrow}>ATÖLYE360 · 0.2.0</Text>
         <Text style={s.title}>ChatGPT çalışma köprüsü</Text>
@@ -110,7 +110,7 @@ export default function GitHubBridge() {
         <Text style={s.infoBody}>2. ChatGPT, kendi bağlı GitHub erişimi üzerinden aynı depoda kod değişiklikleri hazırlar.</Text>
         <Text style={s.infoBody}>3. Sonraki senkronizasyon adımında Atölye360 değişiklikleri telefona alıp geri gönderecek. Bu sürüm bağlantı ve güvenli anahtar saklama temelini kurar; henüz otomatik dosya senkronizasyonu yapmaz.</Text>
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
