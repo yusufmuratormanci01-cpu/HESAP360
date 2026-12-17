@@ -83,7 +83,14 @@ async function executeJob(job) {
       if (file.encoding === 'base64') await fs.writeFile(destination, Buffer.from(file.content, 'base64'), { flag: 'wx' });
       else await fs.writeFile(destination, file.content, { encoding: 'utf8', flag: 'wx' });
     }
-    const env = { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1', npm_config_audit: 'false', npm_config_fund: 'false' };
+    // Never pass the worker's bearer token or host environment into untrusted project build scripts.
+    const env = {
+      PATH: process.env.PATH || '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+      HOME: '/tmp', TMPDIR: '/tmp', LANG: 'C.UTF-8',
+      ANDROID_HOME: '/opt/android-sdk', ANDROID_SDK_ROOT: '/opt/android-sdk',
+      JAVA_HOME: '/usr/lib/jvm/java-17-openjdk-amd64',
+      CI: '1', EXPO_NO_TELEMETRY: '1', npm_config_audit: 'false', npm_config_fund: 'false'
+    };
     await run('npm', ['install','--no-audit','--no-fund'], work, env, log, 12 * 60 * 1000);
     await run('npx', ['expo','prebuild','--platform','android','--non-interactive'], work, env, log, 8 * 60 * 1000);
     const gradle = path.join(work, 'android', 'gradlew');
@@ -128,6 +135,7 @@ async function handle(req, res) {
       if (total > MAX_TOTAL_BYTES) return send(res, 413, { error: 'Build source exceeds the size limit.' });
     }
     if (!seen.has('package.json') || !seen.has('app.json')) return send(res, 400, { error: 'package.json and app.json are required.' });
+    if ([...jobs.values()].filter(job => ['queued','running'].includes(job.status)).length >= 2) return send(res, 429, { error: 'Build queue is full. Try again later.' });
     const id = randomUUID();
     const job = { id, status: 'queued', profile: body.profile, projectName: String(body.project?.name || 'Project').slice(0,100), createdAt: new Date().toISOString(), files: body.files.length, request: body };
     jobs.set(id, job);
