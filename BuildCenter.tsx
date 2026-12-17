@@ -112,6 +112,56 @@ export default function BuildCenter({ projects, root }: Props) {
 
   useEffect(() => { if (selected) inspect(); else { setFiles([]); setErrors([]); } }, [projectId]);
 
+  const createMissingProjectConfig = async () => {
+    if (!selected) return;
+    setBusy(true);
+    try {
+      const folder = root + selected.id + '/';
+      await FileSystem.makeDirectoryAsync(folder, { intermediates: true });
+      const pkgUri = folder + 'package.json';
+      const appUri = folder + 'app.json';
+      const pkgInfo = await FileSystem.getInfoAsync(pkgUri);
+      const appInfo = await FileSystem.getInfoAsync(appUri);
+      if (!pkgInfo.exists) {
+        const packageConfig = {
+          name: 'atolye360-project',
+          version: '1.0.0',
+          private: true,
+          main: 'node_modules/expo/AppEntry.js',
+          scripts: { start: 'expo start', android: 'expo start --android', typecheck: 'tsc --noEmit' },
+          dependencies: {
+            expo: '~54.0.0', 'expo-status-bar': '~3.0.2', 'expo-sqlite': '~16.0.9',
+            'expo-file-system': '~19.0.17', 'expo-sharing': '~14.0.7',
+            'expo-document-picker': '~14.0.7', react: '19.1.0', 'react-native': '0.81.5',
+            'react-native-safe-area-context': '~5.6.0', 'expo-secure-store': '~15.0.7',
+            'react-native-webview': '13.15.0'
+          },
+          devDependencies: { '@types/react': '~19.1.10', typescript: '~5.9.2' }
+        };
+        await FileSystem.writeAsStringAsync(pkgUri, JSON.stringify(packageConfig, null, 2));
+      }
+      if (!appInfo.exists) {
+        const appConfig = {
+          expo: {
+            name: selected.name, slug: selected.id.toLowerCase().replace(/[^a-z0-9-]/g, '-'),
+            version: '1.0.0', orientation: 'portrait', userInterfaceStyle: 'dark',
+            android: { package: 'com.atolye360.project', versionCode: 1 }
+          }
+        };
+        await FileSystem.writeAsStringAsync(appUri, JSON.stringify(appConfig, null, 2));
+      }
+      Alert.alert('Proje yapılandırıldı', 'Eksik proje ayar dosyaları oluşturuldu. Şimdi projeyi yeniden kontrol ediyorum.');
+      const collected = await collect(folder);
+      const result = validate(collected);
+      const sourceResult = inspectSources(collected);
+      setFiles(collected);
+      setErrors([...result.errors, ...sourceResult.errors]);
+      setWarnings(sourceResult.warnings);
+    } catch (error: any) {
+      Alert.alert('Yapılandırma oluşturulamadı', error?.message || 'Bilinmeyen hata.');
+    } finally { setBusy(false); }
+  };
+
   const exportLocalPackage = async () => {
     if (!selected) return;
     setBusy(true);
@@ -167,6 +217,11 @@ export default function BuildCenter({ projects, root }: Props) {
           <Pressable onPress={() => setProfile('aab')} style={[s.profile,profile === 'aab' && s.profileActive]}><Text style={s.optionText}>AAB · Play Store</Text></Pressable>
         </View>
         <Pressable style={[s.secondary,busy && s.disabled]} onPress={inspect} disabled={busy || !selected}><Text style={s.primaryText}>Projeyi kontrol et</Text></Pressable>
+        {errors.some(e => e === 'package.json bulunamadı.' || e === 'app.json bulunamadı.') ? (
+          <Pressable style={[s.secondary,busy && s.disabled]} onPress={createMissingProjectConfig} disabled={busy || !selected}>
+            <Text style={s.primaryText}>Eksik proje dosyalarını oluştur</Text>
+          </Pressable>
+        ) : null}
         <View style={s.report}>
           <Text style={s.reportTitle}>Ön kontrol sonucu</Text>
           {errors.length ? errors.map((e,i)=><Text key={'e'+i} style={s.error}>• {e}</Text>) : <Text style={s.ok}>{files.length ? '✓ Kritik yerel kontrol hatası bulunmadı.' : 'Kontrol bekleniyor.'}</Text>}
