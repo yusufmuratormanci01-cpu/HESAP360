@@ -2,13 +2,13 @@
   "expo": {
     "name": "ATÖLYE360",
     "slug": "atolye360",
-    "version": "0.1.1",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "android": {
       "package": "com.atolye360.workshop",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#102B46"
       }
@@ -17,6 +17,9 @@
       "backgroundColor": "#071B30",
       "barStyle": "light-content",
       "enforceContrast": false
-    }
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
   }
 }
