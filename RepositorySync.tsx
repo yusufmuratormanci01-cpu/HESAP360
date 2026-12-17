@@ -11,7 +11,7 @@ const TOKEN_KEY = 'atolye360.github.token';
 const REPO_KEY = 'atolye360.github.repository';
 const BRANCH_KEY = 'atolye360.github.branch';
 const SKIP_DIRS = new Set(['node_modules','.git','.expo','.gradle','build','dist','coverage','.next']);
-const SKIP_EXT = new Set(['.apk','.aab','.zip','.png','.jpg','.jpeg','.webp','.gif','.pdf','.db','.sqlite','.keystore','.jks','.mp4','.mov','.mp3','.ttf','.otf']);
+const SKIP_EXT = new Set(['.apk','.aab','.zip','.png','.jpg','.jpeg','.webp','.gif','.pdf','.db','.sqlite','.keystore','.jks','.mp4','.mov','.mp3','.ttf','.otf','.jar','.class','.so','.dex','.bin','.ico','.woff','.woff2','.map']);
 const MAX_FILES = 500;
 const MAX_FILE_BYTES = 1024 * 1024;
 
