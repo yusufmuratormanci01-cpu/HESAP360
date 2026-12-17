@@ -57,13 +57,35 @@ class TermuxBridgeModule : Module() {
       }
       // Start from the resumed host Activity, not the React application context.
       // This preserves Android's user-visible foreground-start exemption.
-      val started = try { activity.startService(intent) } catch (error: Exception) {
+      // Dispatch the exported Termux service from the resumed Activity's main thread.
+      // Expo async functions may execute on a worker thread; keep Android's foreground
+      // launch decision tied to the visible Activity and fail with the original cause.
+      val latch = java.util.concurrent.CountDownLatch(1)
+      val startedRef = java.util.concurrent.atomic.AtomicReference<android.content.ComponentName?>(null)
+      val errorRef = java.util.concurrent.atomic.AtomicReference<Exception?>(null)
+      activity.runOnUiThread {
+        try {
+          if (activity.isFinishing || activity.isDestroyed) {
+            throw IllegalStateException("ATÖLYE360 ekranı artık etkin değil. Uygulamayı öne getirip yeniden dene.")
+          }
+          startedRef.set(activity.startService(intent))
+        } catch (error: Exception) {
+          errorRef.set(error)
+        } finally {
+          latch.countDown()
+        }
+      }
+      if (!latch.await(5, java.util.concurrent.TimeUnit.SECONDS)) {
+        throw IllegalStateException("Android ana iş parçacığı Termux başlatma isteğine zamanında yanıt vermedi.")
+      }
+      errorRef.get()?.let { error ->
         val detail = error.message ?: error.javaClass.simpleName
         if (detail.contains("BackgroundServiceStartNotAllowedException") || detail.contains("background", ignoreCase = true)) {
-          throw IllegalStateException("Android, ATÖLYE360 arka plandayken Termux servisini başlatmayı engelledi. ATÖLYE360 ekranına dön ve derlemeyi yeniden başlat.")
+          throw IllegalStateException("Android, ATÖLYE360 etkin değilken Termux servisini başlatmayı engelledi. Uygulama açık ve ekranda iken yeniden dene.")
         }
-        throw IllegalStateException("Termux servisi başlatılamadı: " + detail)
+        throw IllegalStateException("Termux servisi başlatılamadı: " + detail, error)
       }
+      val started = startedRef.get()
       if (started == null) throw IllegalStateException("Termux derleme servisi başlatılamadı. Termux RUN_COMMAND desteğini kontrol et.")
       mapOf("status" to "started", "workspacePath" to path)
     }
