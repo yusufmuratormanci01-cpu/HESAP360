@@ -9,10 +9,12 @@ import * as SQLite from 'expo-sqlite';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
+import GitHubBridge from './GitHubBridge';
+import { WebView } from 'react-native-webview';
 
 type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
 type FileEntry = { name: string; uri: string; size?: number };
-type Screen = 'projects' | 'files' | 'backup' | 'settings';
+type Screen = 'projects' | 'files' | 'backup' | 'settings' | 'bridge';
 
 const ROOT = (FileSystem.documentDirectory || '') + 'atolye360/';
 const STARTER = `// ATÖLYE360 project starter
@@ -42,6 +44,8 @@ export default function App() {
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [editingFile, setEditingFile] = useState<FileEntry | null>(null);
   const [editorText, setEditorText] = useState('');
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null);
+  const [previewTitle, setPreviewTitle] = useState('Önizleme');
   const [modal, setModal] = useState<'project' | 'file' | null>(null);
   const [formName, setFormName] = useState('');
   const [busy, setBusy] = useState(true);
@@ -156,11 +160,15 @@ export default function App() {
   };
 
   const editFile = async (file: FileEntry) => {
+    // Open the editor immediately so a slow file read never looks like a dead tap.
+    setEditingFile(file);
+    setEditorText('');
+    setNotice(file.name + ' açılıyor…');
     try {
-      const content = await FileSystem.readAsStringAsync(file.uri);
-      setEditingFile(file);
+      const content = await FileSystem.readAsStringAsync(file.uri, { encoding: FileSystem.EncodingType.UTF8 });
       setEditorText(content);
     } catch (error: any) {
+      setEditingFile(null);
       Alert.alert('Dosya açılamadı', error?.message || 'Dosya okunamadı.');
     }
   };
@@ -257,7 +265,7 @@ export default function App() {
     ]);
   };
 
-  const title = useMemo(() => editingFile ? editingFile.name : screen === 'projects' ? 'Projelerim' : screen === 'files' ? activeProject?.name || 'Dosyalar' : screen === 'backup' ? 'Yedekleme' : 'Ayarlar', [editingFile, screen, activeProject]);
+  const title = useMemo(() => previewHtml !== null ? previewTitle : editingFile ? editingFile.name : screen === 'projects' ? 'Projelerim' : screen === 'files' ? activeProject?.name || 'Dosyalar' : screen === 'backup' ? 'Yedekleme' : screen === 'bridge' ? 'Yapay Zekâ Köprüsü' : 'Ayarlar', [previewHtml, previewTitle, editingFile, screen, activeProject]);
 
   if (busy) return <SafeAreaView style={s.center}><StatusBar style="light"/><ActivityIndicator size="large" color="#64B5F6"/><Text style={s.muted}>ATÖLYE360 hazırlanıyor…</Text></SafeAreaView>;
 
@@ -274,16 +282,20 @@ export default function App() {
       </View>
 
       <View style={s.pageHeading}>
-        {editingFile ? <Pressable onPress={() => setEditingFile(null)} style={s.back}><Text style={s.backText}>‹</Text></Pressable> : null}
+        {previewHtml !== null ? <Pressable onPress={() => setPreviewHtml(null)} style={s.back}><Text style={s.backText}>‹</Text></Pressable> : editingFile ? <Pressable onPress={() => setEditingFile(null)} style={s.back}><Text style={s.backText}>‹</Text></Pressable> : null}
         <View style={{ flex: 1 }}>
           <Text style={s.pageTitle}>{title}</Text>
-          <Text style={s.pageSub}>{editingFile ? 'Değişiklikler yalnızca Kaydet dediğinde yazılır.' : notice}</Text>
+          <Text style={s.pageSub}>{previewHtml !== null ? 'Yerel HTML önizlemesi' : editingFile ? 'Değişiklikler yalnızca Kaydet dediğinde yazılır.' : notice}</Text>
         </View>
         {screen === 'projects' && !editingFile ? <Pressable style={s.addButton} onPress={() => { setFormName(''); setModal('project'); }}><Text style={s.addButtonText}>＋</Text></Pressable> : null}
         {screen === 'files' && activeProject && !editingFile ? <Pressable style={s.addButton} onPress={() => { setFormName(''); setModal('file'); }}><Text style={s.addButtonText}>＋</Text></Pressable> : null}
       </View>
 
-      {editingFile ? (
+      {previewHtml !== null ? (
+        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }}>
+          <WebView source={{ html: previewHtml }} originWhitelist={['*']} javaScriptEnabled domStorageEnabled style={{ flex: 1 }} />
+        </View>
+      ) : editingFile ? (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={s.editorBar}><Text style={s.editorFile}>{editingFile.name}</Text><Text style={s.editorHint}>Düz metin editörü</Text></View>
           <TextInput
@@ -300,7 +312,8 @@ export default function App() {
           />
           <View style={s.editorActions}>
             <Pressable style={s.secondaryButton} onPress={() => setEditingFile(null)}><Text style={s.secondaryText}>İptal</Text></Pressable>
-            <Pressable style={s.primaryButton} onPress={saveFile} disabled={working}><Text style={s.primaryText}>{working ? 'Kaydediliyor…' : 'Değişiklikleri kaydet'}</Text></Pressable>
+            {editingFile.name.toLowerCase().endsWith('.html') ? <Pressable style={s.secondaryButton} onPress={() => { setPreviewTitle(editingFile.name); setPreviewHtml(editorText); }}><Text style={s.secondaryText}>Önizle</Text></Pressable> : null}
+            <Pressable style={s.primaryButton} onPress={saveFile} disabled={working}><Text style={s.primaryText}>{working ? 'Kaydediliyor…' : 'Kaydet'}</Text></Pressable>
           </View>
         </KeyboardAvoidingView>
       ) : (
@@ -311,7 +324,7 @@ export default function App() {
                 <Text style={s.heroEyebrow}>ÇALIŞMA ALANIN</Text>
                 <Text style={s.heroTitle}>Fikirlerini{"\n"}uygulamaya dönüştür.</Text>
                 <Text style={s.heroBody}>Projelerini oluştur, kaynak dosyalarını telefonda sakla ve geliştirme sürecini tek yerden yönet.</Text>
-                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>0.1.0</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
+                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>0.2.0</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
               </View>
               <View style={s.sectionHeader}><Text style={s.sectionTitle}>Projelerim</Text><Text style={s.sectionMeta}>{projects.length} kayıt</Text></View>
               {projects.length === 0 ? (
@@ -355,10 +368,12 @@ export default function App() {
             </>
           )}
 
+          {screen === 'bridge' && <GitHubBridge projects={projects} root={ROOT} db={db} onRefresh={() => refreshProjects(db || undefined)} />}
+
           {screen === 'settings' && (
             <>
               <View style={s.hero}><Text style={s.heroEyebrow}>SİSTEM BİLGİSİ</Text><Text style={s.heroTitle}>ATÖLYE360</Text><Text style={s.heroBody}>Yerel öncelikli mobil yazılım atölyesi.</Text></View>
-              <View style={s.settingRow}><Text style={s.settingTitle}>Uygulama sürümü</Text><Text style={s.settingValue}>0.1.0</Text></View>
+              <View style={s.settingRow}><Text style={s.settingTitle}>Uygulama sürümü</Text><Text style={s.settingValue}>0.2.0</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Depolama modeli</Text><Text style={s.settingValue}>Cihaz içi özel alan</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Proje veritabanı</Text><Text style={s.settingValue}>SQLite</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Derleme yaklaşımı</Text><Text style={s.settingValue}>Hibrit (yerel + bulut)</Text></View>
@@ -374,6 +389,7 @@ export default function App() {
             ['projects', '⌂', 'Projeler'],
             ['files', '▤', 'Dosyalar'],
             ['backup', '↥', 'Yedekler'],
+            ['bridge', '↔', 'AI Köprü'],
             ['settings', '⚙', 'Ayarlar']
           ] as [Screen, string, string][]).map(([key, icon, label]) => (
             <Pressable key={key} style={s.tab} onPress={() => { setScreen(key); if (key !== 'files') setActiveProject(null); }}>
