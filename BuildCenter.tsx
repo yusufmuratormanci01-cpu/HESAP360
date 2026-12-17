@@ -313,7 +313,7 @@ export default function BuildCenter({ projects, root }: Props) {
   return (
     <View style={s.wrap}>
       <View style={s.hero}>
-        <Text style={s.eyebrow}>ATÖLYE360 · YEREL DERLEME</Text>
+        <Text style={s.eyebrow}>◈ ATÖLYE360 · MATRIX BUILD SYSTEM</Text>
         <Text style={s.title}>Android derleme merkezi</Text>
         <Text style={s.body}>Projeni telefonda kontrol et, derleme paketini Termux yerel motoruna gönder ve oluşan APK dosyasını yeniden ATÖLYE360 içine al.</Text>
       </View>
@@ -365,32 +365,32 @@ export default function BuildCenter({ projects, root }: Props) {
   );
 }
 const s = StyleSheet.create({
-  wrap:{padding:16,paddingBottom:32,gap:13,backgroundColor:'#071B30',flexGrow:1},
-  hero:{backgroundColor:'#123451',borderRadius:18,padding:18,borderWidth:1,borderColor:'#244C6C',gap:8},
-  eyebrow:{color:'#69C5FF',fontSize:10,fontWeight:'900',letterSpacing:1.4},
-  title:{color:'#FFF',fontSize:23,fontWeight:'900'},
-  body:{color:'#91A9BD',fontSize:11,lineHeight:17},
-  card:{backgroundColor:'#102B46',borderRadius:16,padding:15,borderWidth:1,borderColor:'#1D3D58',gap:10},
+  wrap:{padding:16,paddingBottom:32,gap:13,backgroundColor:'#020905',flexGrow:1},
+  hero:{backgroundColor:'#061D0C',borderRadius:18,padding:18,borderWidth:1,borderColor:'#087A2A',gap:8},
+  eyebrow:{color:'#00FF66',fontSize:10,fontWeight:'900',letterSpacing:1.4},
+  title:{color:'#E8FFED',fontSize:23,fontWeight:'900',letterSpacing:0.5},
+  body:{color:'#8ABF96',fontSize:11,lineHeight:17},
+  card:{backgroundColor:'#04150B',borderRadius:16,padding:15,borderWidth:1,borderColor:'#0A3B18',gap:10},
   label:{color:'#D8E7F3',fontSize:12,fontWeight:'800'},
   option:{borderWidth:1,borderColor:'#34536D',borderRadius:9,padding:10},
-  selected:{borderColor:'#69C5FF',backgroundColor:'#153B58'},
+  selected:{borderColor:'#00FF66',backgroundColor:'#153B58'},
   optionText:{color:'#D8E7F3',fontSize:11,fontWeight:'800'},
   row:{flexDirection:'row',gap:8,flexWrap:'wrap'},
   profile:{flex:1,borderWidth:1,borderColor:'#34536D',borderRadius:9,padding:11,alignItems:'center'},
-  profileActive:{borderColor:'#69C5FF',backgroundColor:'#153B58'},
-  primary:{backgroundColor:'#176A99',borderRadius:10,padding:13,alignItems:'center',minHeight:44,justifyContent:'center'},
+  profileActive:{borderColor:'#00FF66',backgroundColor:'#153B58'},
+  primary:{backgroundColor:'#008F32',borderRadius:10,padding:13,alignItems:'center',minHeight:44,justifyContent:'center'},
   secondary:{backgroundColor:'#24435E',borderRadius:10,padding:12,alignItems:'center',minHeight:42,justifyContent:'center'},
   primaryText:{color:'#FFF',fontSize:12,fontWeight:'900'},
   disabled:{opacity:0.45},
-  report:{backgroundColor:'#0B2239',borderRadius:10,padding:12,gap:6},
+  report:{backgroundColor:'#020B06',borderRadius:10,padding:12,gap:6},
   reportTitle:{color:'#FFF',fontSize:13,fontWeight:'900'},
-  consoleCard:{backgroundColor:'#061421',borderRadius:12,padding:13,borderWidth:1,borderColor:'#31516B',gap:8},
-  consoleTitle:{color:'#8DE2BD',fontSize:13,fontWeight:'900',letterSpacing:1},
+  consoleCard:{backgroundColor:'#010803',borderRadius:12,padding:13,borderWidth:1,borderColor:'#00FF66',gap:8,shadowColor:'#00FF66',shadowOpacity:0.18,shadowRadius:10,elevation:4},
+  consoleTitle:{color:'#66FF99',fontSize:13,fontWeight:'900',letterSpacing:1},
   consoleMeta:{color:'#7F9BB1',fontSize:10},
-  consoleText:{color:'#D0E0EB',fontSize:10,lineHeight:16,fontFamily:Platform.OS === 'android' ? 'monospace' : 'Courier'},
+  consoleText:{color:'#B8F7C4',fontSize:10,lineHeight:17,fontFamily:Platform.OS === 'android' ? 'monospace' : 'Courier'},
   consoleStatus:{color:'#8DD2FF',fontSize:11,fontWeight:'800'},
   error:{color:'#FFB6A8',fontSize:11,lineHeight:16},
-  ok:{color:'#8DE2BD',fontSize:11,fontWeight:'800'},
+  ok:{color:'#66FF99',fontSize:11,fontWeight:'800'},
   status:{color:'#8DD2FF',fontSize:10,fontWeight:'800'},
   foot:{color:'#728CA3',fontSize:10,lineHeight:16}
 });
