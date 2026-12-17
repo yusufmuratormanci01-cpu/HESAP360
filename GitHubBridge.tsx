@@ -13,7 +13,7 @@ const BRANCH_KEY = 'atolye360.github.branch';
 
 export default function GitHubBridge({ projects, root, db, onRefresh }: Props) {
   const [token, setToken] = useState('');
-  const [repository, setRepository] = useState('yusufmuratormanci01-cpu/hesap360-android');
+  const [repository, setRepository] = useState('yusufmuratormanci01-cpu/HESAP360');
   const [branch, setBranch] = useState('main');
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('Henüz bağlantı doğrulanmadı.');
