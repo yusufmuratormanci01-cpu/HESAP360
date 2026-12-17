@@ -91,21 +91,51 @@ export default function LocalVersionHistory({ projects, root }: Props) {
   };
 
   const restore = (snapshot: Snapshot) => {
-    Alert.alert('Sürümü geri yükle', snapshot.name + ' projesindeki ' + snapshot.files.length + ' dosyanın eski içerikleri geri yazılacak. Sonradan eklenen dosyalar silinmeyecek.', [
+    Alert.alert('Sürümü geri yükle', snapshot.name + ' projesi seçilen sürüm noktasına döndürülecek. Sonradan eklenen kaynak dosyalar da silinecek.', [
       { text: 'Vazgeç', style: 'cancel' },
       { text: 'Geri yükle', onPress: async () => {
         setBusy(true);
         try {
+          const base = root + projectId + '/';
+          const seen = new Set<string>();
+          let snapshotBytes = 0;
           for (const file of snapshot.files) {
-            if (!allowed(file.path)) throw new Error('Geçersiz dosya yolu: ' + file.path);
-            const parts = file.path.split('/');
-            const name = parts.pop()!;
-            const base = root + projectId + '/';
-            const directory = base + (parts.length ? parts.join('/') + '/' : '');
-            await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
-            await FileSystem.writeAsStringAsync(directory + name, file.content);
+            if (!allowed(file.path) || typeof file.content !== 'string') throw new Error('Geçersiz sürüm dosyası: ' + file.path);
+            if (seen.has(file.path)) throw new Error('Sürüm noktasında yinelenen dosya yolu var: ' + file.path);
+            seen.add(file.path);
+            snapshotBytes += unescape(encodeURIComponent(file.content)).length;
+            if (snapshotBytes > MAX_BYTES || seen.size > MAX_FILES) throw new Error('Sürüm noktası güvenlik sınırlarını aşıyor.');
           }
-          Alert.alert('Geri yükleme tamamlandı', 'Dosya içerikleri sürüm noktasına döndürüldü.');
+          // Keep a recovery copy so even an interrupted restore can be reversed.
+          const currentFiles = await walk(base);
+          const currentPaths = new Set(currentFiles.map(file => file.path));
+          try {
+            // Remove source files created after the selected snapshot.
+            for (const file of currentFiles) {
+              if (!seen.has(file.path)) await FileSystem.deleteAsync(base + file.path, { idempotent: true });
+            }
+            for (const file of snapshot.files) {
+              const parts = file.path.split('/');
+              const name = parts.pop()!;
+              const directory = base + (parts.length ? parts.join('/') + '/' : '');
+              await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+              await FileSystem.writeAsStringAsync(directory + name, file.content);
+            }
+          } catch (restoreError) {
+            // Restore the exact pre-operation source set if applying the snapshot fails.
+            for (const file of snapshot.files) {
+              if (!currentPaths.has(file.path)) await FileSystem.deleteAsync(base + file.path, { idempotent: true }).catch(() => {});
+            }
+            for (const file of currentFiles) {
+              const parts = file.path.split('/');
+              const name = parts.pop()!;
+              const directory = base + (parts.length ? parts.join('/') + '/' : '');
+              await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+              await FileSystem.writeAsStringAsync(directory + name, file.content);
+            }
+            throw restoreError;
+          }
+          Alert.alert('Geri yükleme tamamlandı', 'Proje seçilen sürüm noktasına döndürüldü; sonradan eklenen kaynak dosyalar da temizlendi.');
         } catch (error: any) {
           Alert.alert('Geri yükleme başarısız', error?.message || 'Dosyalar yazılamadı.');
         } finally { setBusy(false); }
@@ -137,7 +167,7 @@ export default function LocalVersionHistory({ projects, root }: Props) {
         </View>
       ))}
       {!snapshots.length ? <Text style={s.body}>Henüz sürüm noktası yok.</Text> : null}
-      <Text style={s.foot}>Gizli anahtarlar, .env dosyaları, bağımlılıklar ve derleme çıktıları kaydedilmez. Her sürüm en fazla 300 dosya ve 10 MB olabilir. Geri yükleme mevcut dosyaları günceller; yeni dosyaları silmez.</Text>
+      <Text style={s.foot}>Gizli anahtarlar, .env dosyaları, bağımlılıklar ve derleme çıktıları kaydedilmez. Her sürüm en fazla 300 dosya ve 10 MB olabilir. Geri yükleme seçilen sürümde olmayan sonradan eklenmiş kaynak dosyaları da siler.</Text>
     </View>
   );
 }
