@@ -1,0 +1,84 @@
+package expo.modules.termuxbridge
+
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Environment
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import org.json.JSONObject
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+
+class TermuxBridgeModule : Module() {
+  private fun workspace(): File {
+    val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+    return File(downloads, "ATOLYE360")
+  }
+
+  override fun definition() = ModuleDefinition {
+    Name("TermuxBridge")
+
+    AsyncFunction("startBuild") { requestJson: String, buildScript: String ->
+      val context = appContext.reactContext ?: throw IllegalStateException("Android bağlamı bulunamadı.")
+      val termuxPackage = "com.termux"
+      try {
+        context.packageManager.getPackageInfo(termuxPackage, 0)
+      } catch (_: Exception) {
+        throw IllegalStateException("Termux yüklü değil. Önce Termux'u kur.")
+      }
+      if (context.checkSelfPermission("com.termux.permission.RUN_COMMAND") != PackageManager.PERMISSION_GRANTED) {
+        throw SecurityException("Termux komut izni verilmemiş. Android Ayarları > Uygulamalar > ATÖLYE360 > İzinler > Ek izinler bölümünden 'Termux ortamında komut çalıştırma' iznini ver.")
+      }
+
+      val dir = workspace()
+      if (!dir.exists() && !dir.mkdirs()) throw IllegalStateException("İndirilenler/ATOLYE360 klasörü oluşturulamadı.")
+      File(dir, "build-request.json").writeText(requestJson)
+      File(dir, "build.mjs").writeText(buildScript)
+      File(dir, "build.log").writeText("")
+      File(dir, "build-status.json").writeText(JSONObject().put("status", "running").put("message", "Termux derlemesi başlatılıyor.").toString())
+      val apk = File(dir, "ATOLYE360-latest.apk")
+      if (!apk.exists()) apk.createNewFile()
+
+      val path = dir.absolutePath
+      val command = "cd '$path' && export ATOLYE360_OUTPUT_DIR='$path' ATOLYE360_STATUS_FILE='$path/build-status.json' && node build.mjs build-request.json > build.log 2>&1; code=\$?; if [ \"\$code\" -ne 0 ]; then printf '{\\\"status\\\":\\\"failed\\\",\\\"message\\\":\\\"Termux komutu başarısız oldu. build.log dosyasını kontrol et.\\\"}' > '$path/build-status.json'; fi"
+      val intent = Intent("com.termux.RUN_COMMAND").apply {
+        setClassName(termuxPackage, "com.termux.app.RunCommandService")
+        putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash")
+        putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-lc", command))
+        putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
+        putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
+        putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0")
+      }
+      context.startService(intent) ?: throw IllegalStateException("Termux derleme servisi başlatılamadı.")
+      mapOf("status" to "started", "workspacePath" to path)
+    }
+
+    AsyncFunction("getBuildStatus") {
+      val dir = workspace()
+      val statusFile = File(dir, "build-status.json")
+      val logFile = File(dir, "build.log")
+      val status = if (statusFile.exists()) {
+        try { JSONObject(statusFile.readText()) } catch (_: Exception) { JSONObject().put("status", "unknown") }
+      } else JSONObject().put("status", "missing")
+      val log = if (logFile.exists()) logFile.readText().takeLast(12000) else ""
+      mapOf(
+        "status" to status.optString("status", "unknown"),
+        "message" to status.optString("message", ""),
+        "log" to log
+      )
+    }
+
+    AsyncFunction("collectApk") {
+      val context = appContext.reactContext ?: throw IllegalStateException("Android bağlamı bulunamadı.")
+      val source = File(workspace(), "ATOLYE360-latest.apk")
+      if (!source.exists() || source.length() < 1024) throw IllegalStateException("Henüz geçerli APK oluşmadı.")
+      val targetDir = File(context.filesDir, "atolye360/apk")
+      if (!targetDir.exists() && !targetDir.mkdirs()) throw IllegalStateException("APK için uygulama klasörü oluşturulamadı.")
+      val target = File(targetDir, "ATOLYE360-latest.apk")
+      FileInputStream(source).use { input -> FileOutputStream(target).use { output -> input.copyTo(output) } }
+      Uri.fromFile(target).toString()
+    }
+  }
+}
