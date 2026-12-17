@@ -7,7 +7,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "typecheck": "tsc --noEmit",
-    "validate": "npm run typecheck && npx expo-doctor"
+    "validate": "npm run typecheck && node --check build-local/build.mjs && npx expo-doctor"
   },
   "dependencies": {
     "expo": "~54.0.0",
