@@ -1,32 +1,33 @@
 # ATÖLYE360 AI Bridge — v0.2.0
 
-This release adds the first secure GitHub connection layer.
+## Included
+- Dedicated AI Köprü screen.
+- Fine-grained GitHub token stored with Expo SecureStore.
+- Repository connection verification and default-branch detection.
+- Pull source/text files from a repository into a selected local ATÖLYE360 project.
+- Push changed local files to a new branch and open a draft pull request.
+- GitHub Actions workflow for TypeScript validation and Android debug APK build.
 
-## What is included
-- A dedicated **AI Köprü** screen in the ATÖLYE360 app.
-- Fine-grained GitHub Personal Access Token entry.
-- Encrypted on-device token storage using Expo SecureStore.
-- Repository connection verification against the GitHub REST API.
-- Saved repository and default branch metadata.
-- Explicit removal of the locally stored connection.
-
-## Required token permissions
-Create a fine-grained token restricted to the single target repository:
+## Fine-grained GitHub token permissions
+Restrict the token to the target repository:
 - Metadata: Read-only
 - Contents: Read and write
+- Pull requests: Read and write
 
-Do not paste the token into ChatGPT messages. Enter it only inside ATÖLYE360.
+Enter the token only in ATÖLYE360. Never send it in ChatGPT messages. The token is stored on-device with Expo SecureStore and is not shared with ChatGPT.
 
-## Important boundary
-This is the connection and credential-storage foundation. It does **not** yet synchronize local project files automatically. The next implementation step is a reviewed pull/push workflow that:
-1. Imports repository files into a selected ATÖLYE360 project.
-2. Shows a diff before any upload.
-3. Pushes only user-approved changes to a dedicated branch.
-4. Keeps the repository's default branch protected from direct writes.
-
-ChatGPT can work on the same GitHub repository through the user's separately connected GitHub integration. The app's token remains on-device and is not shared with ChatGPT.
+## Sync safety
+- The default branch is not written directly by the sync feature.
+- Uploads go to a new `atolye360-sync-*` branch and a draft PR is opened.
+- `.env` files, generated folders, binary files, APK/AAB, and files larger than 1 MB are excluded.
+- Maximum 500 files per sync.
+- Local deletions are not propagated yet.
+- Pull can overwrite same-name local files in the selected project; use a new/empty project for the first import.
 
 ## Build
 - Expo SDK 54
-- Android version 0.2.0
+- App version 0.2.0
 - Android versionCode 3
+- CI workflow: `.github/workflows/android-build.yml`
+
+The workflow has been added but its build result must still be checked in GitHub Actions. The PR remains a draft and has not been merged.
