@@ -43,7 +43,7 @@ async function collectFiles(folder: string, prefix = ''): Promise<SourceFile[]> 
 export default function LocalAIBridge({ projects, root }: Props) {
   const [selectedId, setSelectedId] = useState('');
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('Bir proje seçerek Kalıcı proje dosyalarınla AI kodlama akışını birlikte kullanabilirsin.');
+  const [status, setStatus] = useState('Bir proje seç; kaynak paketini ChatGPT'ye gönder, dönen düzeltme paketini buradan uygula.');
 
   useEffect(() => {
     if (!selectedId && projects.length) setSelectedId(projects[0].id);
@@ -198,9 +198,9 @@ export default function LocalAIBridge({ projects, root }: Props) {
   return (
     <View style={s.wrap}>
       <View style={s.hero}>
-        <Text style={s.eyebrow}>ATÖLYE360 · 0.8.0</Text>
-        <Text style={s.title}>Yerel yapay zekâ çalışma köprüsü</Text>
-        <Text style={s.body}>GitHub bağlantısı olmadan proje kaynaklarını ChatGPT ile paylaşmak ve hazırlanan dosya değişikliklerini doğrudan telefondaki projeye uygulamak için güvenli çalışma paketi.</Text>
+        <Text style={s.eyebrow}>ATÖLYE360 · 1.0.0</Text>
+        <Text style={s.title}>ChatGPT kod paylaşım köprüsü</Text>
+        <Text style={s.body}>Kaynakları ChatGPT ile manuel paylaşır, hazırlanan tam dosya düzeltmelerini onaylayarak projene uygularsın. Bu modül doğrudan ChatGPT API bağlantısı değildir.</Text>
       </View>
 
       <View style={s.card}>
