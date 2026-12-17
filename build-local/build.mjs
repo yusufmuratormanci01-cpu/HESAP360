@@ -11,7 +11,10 @@ if (!input) {
 const fail = (message) => { throw new Error(message); };
 const statusPath = process.env.ATOLYE360_STATUS_FILE || path.resolve('build-status.json');
 const setStatus = async (status, message = '', extra = {}) => {
-  await fs.writeFile(statusPath, JSON.stringify({ status, message, ...extra, updatedAt: new Date().toISOString() }));
+  let previous = {};
+  try { previous = JSON.parse(await fs.readFile(statusPath, 'utf8')); } catch {}
+  const startedAt = previous.startedAt || Date.now();
+  await fs.writeFile(statusPath, JSON.stringify({ ...previous, status, message, ...extra, startedAt, updatedAt: new Date().toISOString() }));
 };
 const run = (command, args, cwd, env = {}) => new Promise((resolve, reject) => {
   const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: 'inherit' });
