@@ -1,27 +1,13 @@
-name: Build ATOLYE360 Android APK and AAB
+name: Legacy ATÖLYE360 cloud APK build (manual only)
+
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '**/*.tsx'
-      - '**/*.ts'
-      - '**/*.js'
-      - '**/*.jsx'
-      - '**/*.mjs'
-      - 'package-lock.json'
-      - 'App.tsx'
-      - 'BuildCenter.tsx'
-      - 'app.json'
-      - 'package.json'
-      - 'tsconfig.json'
-      - 'README.md'
-      - 'build-local/**'
-      - '.github/workflows/atolye360-android.yml'
-concurrency:
-  group: atolye360-android-${{ github.ref }}
-  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
-  build:
+  legacy-cloud-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,26 +24,3 @@ jobs:
         run: npm run typecheck
       - name: Check local build engine syntax
         run: node --check build-local/build.mjs
-      - name: Validate Expo project
-        run: npx expo-doctor
-      - name: Generate native Android project
-        run: npx expo prebuild --platform android --no-install
-      - name: Build standalone release APK and AAB
-        working-directory: android
-        run: |
-          chmod +x ./gradlew
-          ./gradlew assembleRelease bundleRelease --no-daemon
-      - name: Upload standalone APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ATOLYE360-1.0.1-APK
-          path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
-      - name: Upload Android App Bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: ATOLYE360-1.0.1-AAB
-          path: android/app/build/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
-          retention-days: 30
