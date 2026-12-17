@@ -36,7 +36,7 @@ jobs:
           ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: ATOLYE360-0.9.0-standalone-APK
+          name: ATOLYE360-0.9.1-standalone-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
