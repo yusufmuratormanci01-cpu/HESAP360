@@ -71,8 +71,8 @@ export default function RepositorySync({ projects, root, db, onRefresh }: Props)
     if (!db) throw new Error('Yerel proje veritabanı hazır değil.');
     const id=makeId(), now=new Date().toISOString(), name='HESAP360';
     await FileSystem.makeDirectoryAsync(root+id+'/',{intermediates:true});
-    await FileSystem.writeAsStringAsync(root+id+'/README.md','# HESAP360\n\nGitHub deposundan içe aktarılacak kaynak proje.\n');
-    await db.runAsync('INSERT INTO projects (id,name,description,created_at,updated_at) VALUES (?,?,?,?,?)',id,name,'GitHub kaynak projesi',now,now);
+    await FileSystem.writeAsStringAsync(root+id+'/README.md','# ATÖLYE360\n\nGitHub deposundan içe aktarılacak kaynak proje.\n');
+    await db.runAsync('INSERT INTO projects (id,name,description,created_at,updated_at) VALUES (?,?,?,?,?)',id,name,'ATÖLYE360 GitHub kaynak projesi',now,now);
     await onRefresh();
     setSelectedId(id);
     return {id,name,description:'GitHub kaynak projesi',created_at:now,updated_at:now} as Project;
