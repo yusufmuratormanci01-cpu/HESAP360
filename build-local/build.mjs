@@ -15,7 +15,7 @@ const run = (command, args, cwd, env = {}) => new Promise((resolve, reject) => {
   child.on('close', code => code === 0 ? resolve() : reject(new Error(command + ' işlemi ' + code + ' koduyla bitti.')));
 });
 const safePath = (value) => {
-  if (typeof value !== 'string' || !value || value.startsWith('/') || value.includes('\\\\') ||
+  if (typeof value !== 'string' || !value || value.startsWith('/') || value.includes(String.fromCharCode(92)) ||
       value.split('/').some(part => !part || part === '.' || part === '..' || part.startsWith('.env') ||
       ['.git','node_modules','.expo','.gradle'].includes(part))) return false;
   return true;
