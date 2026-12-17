@@ -116,6 +116,43 @@ try {
       await fs.symlink(nativeTool, sdkTool);
     } catch {}
   }
+  // React Native Android plugin requires a complete Android NDK package.
+  // Termux SDK installations can leave an NDK directory without source.properties;
+  // Gradle treats that as a corrupt installation and fails with CXX1101.
+  const appGradle = await fs.readFile(path.join(android, 'app', 'build.gradle'), 'utf8').catch(() => '');
+  const rootGradle = await fs.readFile(path.join(android, 'build.gradle'), 'utf8').catch(() => '');
+  const ndkMatch = (appGradle + '\\n' + rootGradle).match(/ndkVersion\\s*(?:=\\s*)?['"]([^'"]+)['"]/);
+  const requiredNdk = ndkMatch?.[1] || '27.1.12297006';
+  const ndkDir = path.join(sdkRoot, 'ndk', requiredNdk);
+  const ndkProperties = path.join(ndkDir, 'source.properties');
+  let ndkReady = false;
+  try {
+    const metadata = await fs.readFile(ndkProperties, 'utf8');
+    ndkReady = metadata.includes('Pkg.Revision');
+  } catch {}
+  if (!ndkReady) {
+    console.warn('NDK ' + requiredNdk + ' eksik veya bozuk; Android SDK paket yöneticisiyle onarılıyor.');
+    const sdkManagerCandidates = [
+      path.join(sdkRoot, 'cmdline-tools', 'latest', 'bin', 'sdkmanager'),
+      path.join(sdkRoot, 'cmdline-tools', 'bin', 'sdkmanager'),
+      path.join(sdkRoot, 'tools', 'bin', 'sdkmanager')
+    ];
+    let sdkManager = null;
+    for (const candidate of sdkManagerCandidates) {
+      try { await fs.access(candidate); sdkManager = candidate; break; } catch {}
+    }
+    if (!sdkManager) {
+      throw new Error('Android NDK ' + requiredNdk + ' eksik/bozuk ve sdkmanager bulunamadı. SDK Command-line Tools kurulumu gerekli; eksik NDK ile APK derlenemez.');
+    }
+    await fs.rm(ndkDir, { recursive: true, force: true });
+    await fs.mkdir(path.dirname(ndkDir), { recursive: true });
+    await run(sdkManager, ['--sdk_root=' + sdkRoot, '--install', 'ndk;' + requiredNdk], root);
+    const repairedMetadata = await fs.readFile(ndkProperties, 'utf8').catch(() => '');
+    if (!repairedMetadata.includes('Pkg.Revision')) {
+      throw new Error('NDK ' + requiredNdk + ' indirildi ancak source.properties doğrulanamadı. SDK paket kurulumu tamamlanmadı.');
+    }
+  }
+
   const gradleProperties = path.join(android, 'gradle.properties');
   let gradleConfig = await fs.readFile(gradleProperties, 'utf8').catch(() => '');
   const aaptOverride = 'android.aapt2FromMavenOverride=' + aapt2;
