@@ -326,7 +326,7 @@ export default function App() {
                 <Text style={s.heroEyebrow}>ÇALIŞMA ALANIN</Text>
                 <Text style={s.heroTitle}>Fikirlerini{"\n"}uygulamaya dönüştür.</Text>
                 <Text style={s.heroBody}>Projelerini oluştur, kaynak dosyalarını telefonda sakla ve geliştirme sürecini tek yerden yönet.</Text>
-                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>0.6.0</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
+                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>0.8.0</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
               </View>
               <View style={s.sectionHeader}><Text style={s.sectionTitle}>Projelerim</Text><Text style={s.sectionMeta}>{projects.length} kayıt</Text></View>
               {projects.length === 0 ? (
@@ -342,7 +342,7 @@ export default function App() {
                   <Pressable hitSlop={12} onPress={() => deleteProject(project)}><Text style={s.more}>•••</Text></Pressable>
                 </Pressable>
               ))}
-              <View style={s.infoCard}><Text style={s.infoTitle}>Hibrit geliştirme</Text><Text style={s.infoBody}>Dosyalar cihazında kalır. Ağır Android derlemeleri gerektiğinde GitHub Actions veya EAS üzerinden çalıştırılabilir.</Text></View>
+              <View style={s.infoCard}><Text style={s.infoTitle}>Yerel AI kodlama</Text><Text style={s.infoBody}>Proje dosyaları cihazında kalır. AI çalışma paketiyle kod değişiklikleri içe aktarılır; her uygulama öncesinde geri dönüş noktası alınır.</Text></View>
             </>
           )}
 
@@ -377,11 +377,11 @@ export default function App() {
           {screen === 'settings' && (
             <>
               <View style={s.hero}><Text style={s.heroEyebrow}>SİSTEM BİLGİSİ</Text><Text style={s.heroTitle}>ATÖLYE360</Text><Text style={s.heroBody}>Yerel öncelikli mobil yazılım atölyesi.</Text></View>
-              <View style={s.settingRow}><Text style={s.settingTitle}>Uygulama sürümü</Text><Text style={s.settingValue}>0.6.0</Text></View>
+              <View style={s.settingRow}><Text style={s.settingTitle}>Uygulama sürümü</Text><Text style={s.settingValue}>0.8.0</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Depolama modeli</Text><Text style={s.settingValue}>Cihaz içi özel alan</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Proje veritabanı</Text><Text style={s.settingValue}>SQLite</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Derleme yaklaşımı</Text><Text style={s.settingValue}>Hibrit (yerel + bulut)</Text></View>
-              <View style={s.infoCard}><Text style={s.infoTitle}>Sıradaki geliştirmeler</Text><Text style={s.infoBody}>Gelişmiş kod editörü, doğrudan AI API bağlantısı, bağımsız Android derleme sunucusu ve ikili dosya yedekleme.</Text></View>
+              <View style={s.infoCard}><Text style={s.infoTitle}>Sıradaki geliştirmeler</Text><Text style={s.infoBody}>Otomatik AI sürüm noktaları ve yerel kod değişiklikleri. Doğrudan ChatGPT API bağlantısı bu sürümde yoktur.</Text></View>
             </>
           )}
         </ScrollView>
