@@ -62,22 +62,24 @@ function inspectSources(files: SourceFile[]) {
     if (file.path.toLowerCase().endsWith('.json')) {
       try { JSON.parse(file.content); } catch { errors.push(file.path + ': JSON sözdizimi hatalı.'); }
     }
-    if (!/\\.(tsx?|jsx?)$/i.test(file.path)) continue;
+    if (!/\.(tsx?|jsx?)$/i.test(file.path)) continue;
     if (!file.content.trim()) { warnings.push(file.path + ': Dosya boş.'); continue; }
     if (/^(<<<<<<< |=======|>>>>>>> )/m.test(file.content)) errors.push(file.path + ': Çözülmemiş birleştirme işaretleri bulundu.');
-    const importPattern = /(?:from\\s*|import\\s*)['"]([^'"]+)['"]|require\\(\\s*['"]([^'"]+)['"]\\s*\\)/g;
+    const importPattern = /(?:from\s*|import\s*)['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)/g;
     let match: RegExpExecArray | null;
     while ((match = importPattern.exec(file.content))) {
       const specifier = match[1] || match[2];
       if (!specifier?.startsWith('.') || specifier.startsWith('../')) continue;
       const base = file.path.includes('/') ? file.path.slice(0,file.path.lastIndexOf('/') + 1) + specifier : specifier;
-      const candidates = [base,...extensions.map(ext => base + ext),...extensions.map(ext => base.replace(/\\/$/,'') + '/index' + ext)];
+      const candidates = [base,...extensions.map(ext => base + ext),...extensions.map(ext => base.replace(/\/$/,'') + '/index' + ext)];
       if (!candidates.some(candidate => paths.has(candidate))) warnings.push(file.path + ': Yerel import yolu doğrulanamadı: ' + specifier);
     }
   }
   return { errors, warnings };
 }
-function utf8Bytes(value: string) {\n  return encodeURIComponent(value).replace(/%[0-9A-F]{2}/g, 'U').length;\n}\nfunction safeArtifactName(value: string) {
+function utf8Bytes(value: string) {
+  return encodeURIComponent(value).replace(/%[0-9A-F]{2}/g, 'U').length;
+}
   return value.replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'') || 'atolye360-output.apk';
 }
 
@@ -117,7 +119,7 @@ export default function BuildCenter({ projects, root }: Props) {
     try {
       const collected = await collect(root + selected.id + '/');
       const config = validate(collected), source = inspectSources(collected);
-      const allErrors = [...config.errors,...source.errors];
+      if (allErrors.length) throw new Error(allErrors.join('\n'));
       setFiles(collected); setErrors(allErrors); setWarnings(source.warnings);
       if (allErrors.length) throw new Error(allErrors.join('\\n'));
       const bytes = collected.reduce((sum,f) => sum + (f.encoding === 'base64' ? Math.floor(f.content.length * 3 / 4) : utf8Bytes(f.content)),0);
