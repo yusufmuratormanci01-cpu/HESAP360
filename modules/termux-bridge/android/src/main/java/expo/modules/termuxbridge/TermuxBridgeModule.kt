@@ -68,7 +68,15 @@ class TermuxBridgeModule : Module() {
           if (activity.isFinishing || activity.isDestroyed) {
             throw IllegalStateException("ATÖLYE360 ekranı artık etkin değil. Uygulamayı öne getirip yeniden dene.")
           }
-          startedRef.set(activity.startService(intent))
+          startedRef.set(
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+              // Termux RunCommandService promotes itself to foreground in onCreate().
+              // It must be launched with startForegroundService on Android 8+.
+              activity.startForegroundService(intent)
+            } else {
+              activity.startService(intent)
+            }
+          )
         } catch (error: Exception) {
           errorRef.set(error)
         } finally {
