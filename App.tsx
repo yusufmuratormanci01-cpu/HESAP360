@@ -9,7 +9,7 @@ import * as SQLite from 'expo-sqlite';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
-import GitHubBridge from './GitHubBridge';
+import LocalAIBridge from './LocalAIBridge';
 import { WebView } from 'react-native-webview';
 
 type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
@@ -324,7 +324,7 @@ export default function App() {
                 <Text style={s.heroEyebrow}>ÇALIŞMA ALANIN</Text>
                 <Text style={s.heroTitle}>Fikirlerini{"\n"}uygulamaya dönüştür.</Text>
                 <Text style={s.heroBody}>Projelerini oluştur, kaynak dosyalarını telefonda sakla ve geliştirme sürecini tek yerden yönet.</Text>
-                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>0.2.0</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
+                <View style={s.heroStats}><View><Text style={s.statValue}>{projects.length}</Text><Text style={s.statLabel}>PROJE</Text></View><View><Text style={s.statValue}>0.3.0</Text><Text style={s.statLabel}>ATÖLYE SÜRÜMÜ</Text></View><View><Text style={s.statValue}>CİHAZ</Text><Text style={s.statLabel}>DEPOLAMA</Text></View></View>
               </View>
               <View style={s.sectionHeader}><Text style={s.sectionTitle}>Projelerim</Text><Text style={s.sectionMeta}>{projects.length} kayıt</Text></View>
               {projects.length === 0 ? (
@@ -368,7 +368,7 @@ export default function App() {
             </>
           )}
 
-          {screen === 'bridge' && <GitHubBridge projects={projects} root={ROOT} db={db} onRefresh={() => refreshProjects(db || undefined)} />}
+          {screen === 'bridge' && <LocalAIBridge projects={projects} root={ROOT} />}
 
           {screen === 'settings' && (
             <>
@@ -377,7 +377,7 @@ export default function App() {
               <View style={s.settingRow}><Text style={s.settingTitle}>Depolama modeli</Text><Text style={s.settingValue}>Cihaz içi özel alan</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Proje veritabanı</Text><Text style={s.settingValue}>SQLite</Text></View>
               <View style={s.settingRow}><Text style={s.settingTitle}>Derleme yaklaşımı</Text><Text style={s.settingValue}>Hibrit (yerel + bulut)</Text></View>
-              <View style={s.infoCard}><Text style={s.infoTitle}>Sıradaki geliştirmeler</Text><Text style={s.infoBody}>Kod editörünü geliştirme, Git bağlantısı, güvenli ChatGPT köprüsü, derleme takibi, OTA güncelleme ve ikili dosya yedekleme.</Text></View>
+              <View style={s.infoCard}><Text style={s.infoTitle}>Sıradaki geliştirmeler</Text><Text style={s.infoBody}>Gelişmiş kod editörü, doğrudan AI API bağlantısı, bağımsız Android derleme sunucusu ve ikili dosya yedekleme.</Text></View>
             </>
           )}
         </ScrollView>
