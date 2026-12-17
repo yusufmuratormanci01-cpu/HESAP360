@@ -10,9 +10,11 @@ java -version 2>&1 | head -n 1
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 [ -n "$SDK" ] || fail "ANDROID_HOME veya ANDROID_SDK_ROOT tanımlı değil."
 [ -f "$SDK/platforms/android-36/android.jar" ] || fail "Android SDK Platform 36 bulunamadı: $SDK/platforms/android-36/android.jar"
-[ -x "$SDK/build-tools/36.0.0/aapt2" ] || [ -f "$SDK/build-tools/36.0.0/aapt2" ] || fail "Android Build Tools 36.0.0 bulunamadı."
+AAPT2="$SDK/build-tools/36.0.0/aapt2"
+[ -x "$AAPT2" ] || fail "Android Build Tools 36.0.0 aapt2 çalıştırılabilir dosyası bulunamadı."
+"$AAPT2" version >/dev/null 2>&1 || fail "aapt2 bu cihazın işlemci mimarisinde çalışmıyor. ARM64 uyumlu Android SDK Build Tools gerekli."
 [ -d "$HOME/storage/downloads" ] || fail "Ortak depolama bağlı değil. Önce termux-setup-storage çalıştır."
 printf '\\nATÖLYE360 yerel derleme ön kontrolü geçti.\\n'
 printf 'SDK: %s\\n' "$SDK"
 printf 'APK hedefi: %s/storage/downloads/ATOLYE360\\n' "$HOME"
-printf 'Not: SDK araçlarının cihaz mimarisiyle uyumluluğu derleme sırasında ayrıca doğrulanır.\\n'
+printf 'aapt2 mimari kontrolü: başarılı\\n'
