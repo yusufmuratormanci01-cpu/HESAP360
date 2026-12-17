@@ -54,12 +54,41 @@ function validate(files: SourceFile[]) {
   return { errors, packageData, appData };
 }
 
+function inspectSources(files: SourceFile[]) {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const paths = new Set(files.map(file => file.path));
+  const extensions = ['.ts', '.tsx', '.js', '.jsx', '.json'];
+  const sourceFiles = files.filter(file => /\\.(tsx?|jsx?)$/i.test(file.path));
+  for (const file of files) {
+    if (file.path.toLowerCase().endsWith('.json')) {
+      try { JSON.parse(file.content); } catch { errors.push(file.path + ': JSON sözdizimi hatalı.'); }
+    }
+  }
+  for (const file of sourceFiles) {
+    if (!file.content.trim()) { warnings.push(file.path + ': Dosya boş.'); continue; }
+    if (/^(<<<<<<< |=======|>>>>>>> )/m.test(file.content)) errors.push(file.path + ': Çözülmemiş Git birleştirme işaretleri bulundu.');
+    const importPattern = /(?:from\\s*|import\\s*)['"]([^'"]+)['"]|require\\(\\s*['"]([^'"]+)['"]\\s*\\)/g;
+    let match: RegExpExecArray | null;
+    while ((match = importPattern.exec(file.content))) {
+      const specifier = match[1] || match[2];
+      if (!specifier?.startsWith('.') || specifier.startsWith('../')) continue;
+      const base = file.path.includes('/') ? file.path.slice(0, file.path.lastIndexOf('/') + 1) + specifier : specifier;
+      const candidates = [base, ...extensions.map(ext => base + ext), ...extensions.map(ext => base.replace(/\\/$/, '') + '/index' + ext)];
+      if (!candidates.some(candidate => paths.has(candidate))) warnings.push(file.path + ': Yerel import dosyası bulunamadı veya yol takma adı kullanılıyor: ' + specifier);
+    }
+    if (/\\b(TODO|FIXME|HACK)\\b/.test(file.content)) warnings.push(file.path + ': Tamamlanmamış TODO/FIXME notu var.');
+  }
+  return { errors, warnings };
+}
+
 export default function BuildCenter({ projects, root }: Props) {
   const [projectId, setProjectId] = useState('');
   const [profile, setProfile] = useState<BuildProfile>('apk');
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<SourceFile[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const selected = projects.find(p => p.id === projectId);
 
   useEffect(() => {
@@ -73,9 +102,11 @@ export default function BuildCenter({ projects, root }: Props) {
     try {
       const collected = await collect(root + selected.id + '/');
       const result = validate(collected);
-      setFiles(collected); setErrors(result.errors);
-      if (!result.errors.length) Alert.alert('Ön kontrol tamamlandı', collected.length + ' kaynak dosyası uygun görünüyor.');
-    } catch (error: any) { setErrors([error?.message || 'Proje taranamadı.']); setFiles([]); }
+      const sourceResult = inspectSources(collected);
+      const allErrors = [...result.errors, ...sourceResult.errors];
+      setFiles(collected); setErrors(allErrors); setWarnings(sourceResult.warnings);
+      if (!allErrors.length) Alert.alert('Kaynak taraması tamamlandı', collected.length + ' dosya tarandı. ' + sourceResult.warnings.length + ' uyarı bulundu. Bu kontrol tam derleme testi değildir.');
+    } catch (error: any) { setErrors([error?.message || 'Proje taranamadı.']); setWarnings([]); setFiles([]); }
     finally { setBusy(false); }
   };
 
@@ -87,8 +118,10 @@ export default function BuildCenter({ projects, root }: Props) {
     try {
       const collected = await collect(root + selected.id + '/');
       const result = validate(collected);
-      setFiles(collected); setErrors(result.errors);
-      if (result.errors.length) throw new Error(result.errors.join('\\n'));
+      const sourceResult = inspectSources(collected);
+      const allErrors = [...result.errors, ...sourceResult.errors];
+      setFiles(collected); setErrors(allErrors); setWarnings(sourceResult.warnings);
+      if (allErrors.length) throw new Error(allErrors.join('\\n'));
       const bytes = collected.reduce((sum, f) => sum + (f.encoding === 'base64' ? Math.floor(f.content.length * 3 / 4) : unescape(encodeURIComponent(f.content)).length), 0);
       if (bytes > MAX_BYTES) throw new Error('Derleme paketi 15 MB sınırını aşıyor.');
       const app = result.appData.expo;
@@ -136,8 +169,9 @@ export default function BuildCenter({ projects, root }: Props) {
         <Pressable style={[s.secondary,busy && s.disabled]} onPress={inspect} disabled={busy || !selected}><Text style={s.primaryText}>Projeyi kontrol et</Text></Pressable>
         <View style={s.report}>
           <Text style={s.reportTitle}>Ön kontrol sonucu</Text>
-          {errors.length ? errors.map((e,i)=><Text key={i} style={s.error}>• {e}</Text>) : <Text style={s.ok}>{files.length ? '✓ Temel yapı uygun görünüyor.' : 'Kontrol bekleniyor.'}</Text>}
-          <Text style={s.body}>{files.length} kaynak dosyası tarandı.</Text>
+          {errors.length ? errors.map((e,i)=><Text key={'e'+i} style={s.error}>• {e}</Text>) : <Text style={s.ok}>{files.length ? '✓ Kritik yerel kontrol hatası bulunmadı.' : 'Kontrol bekleniyor.'}</Text>}
+          {warnings.map((w,i)=><Text key={'w'+i} style={s.body}>⚠ {w}</Text>)}
+          <Text style={s.body}>{files.length} kaynak dosyası tarandı. JSON, temel proje ayarları, yerel import yolları ve birleştirme işaretleri kontrol edilir. Bu tarama TypeScript derleyicisinin yerini tutmaz.</Text>
         </View>
         <Pressable style={[s.primary,(busy || !selected || errors.length > 0) && s.disabled]} onPress={exportLocalPackage} disabled={busy || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>Yerel derleme paketini dışa aktar</Text>}</Pressable>
       </View>
