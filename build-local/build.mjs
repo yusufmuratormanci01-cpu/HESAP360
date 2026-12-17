@@ -82,7 +82,11 @@ try {
   await setStatus('installing', 'Proje bağımlılıkları kuruluyor.');
   await run('npm', ['install', '--no-audit', '--no-fund'], root);
   await setStatus('prebuild', 'Android proje dosyaları hazırlanıyor.');
-  await run('npx', ['expo', 'prebuild', '--platform', 'android', '--non-interactive'], root);
+  const expoCli = path.join(root, 'node_modules', 'expo', 'bin', 'cli');
+  await fs.access(expoCli).catch(() => {
+    throw new Error('Expo CLI kurulamadı: node_modules/expo/bin/cli bulunamadı. npm install çıktısını build.log içinde kontrol et.');
+  });
+  await run(process.execPath, [expoCli, 'prebuild', '--platform', 'android', '--non-interactive'], root);
   const android = path.join(root, 'android');
   const buildToolsDir = path.join(sdkRoot, 'build-tools', '36.0.0');
   await fs.mkdir(buildToolsDir, { recursive: true });
