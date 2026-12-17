@@ -157,11 +157,15 @@ export default function App() {
   };
 
   const editFile = async (file: FileEntry) => {
+    // Open the editor immediately so a slow file read never looks like a dead tap.
+    setEditingFile(file);
+    setEditorText('');
+    setNotice(file.name + ' açılıyor…');
     try {
-      const content = await FileSystem.readAsStringAsync(file.uri);
-      setEditingFile(file);
+      const content = await FileSystem.readAsStringAsync(file.uri, { encoding: FileSystem.EncodingType.UTF8 });
       setEditorText(content);
     } catch (error: any) {
+      setEditingFile(null);
       Alert.alert('Dosya açılamadı', error?.message || 'Dosya okunamadı.');
     }
   };
