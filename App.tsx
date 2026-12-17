@@ -356,7 +356,7 @@ export default function App() {
             </>
           )}
 
-          {screen === 'bridge' && <GitHubBridge projects={projects} root={ROOT} />}
+          {screen === 'bridge' && <GitHubBridge projects={projects} root={ROOT} db={db} onRefresh={() => refreshProjects(db || undefined)} />}
 
           {screen === 'settings' && (
             <>
