@@ -7,19 +7,20 @@ import * as SecureStore from 'expo-secure-store';
 type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
 type Props = { projects: Project[]; root: string };
 type BuildProfile = 'apk' | 'aab';
-type SourceFile = { path: string; content: string };
+type SourceFile = { path: string; content: string; encoding?: 'base64' };
 type RemoteJob = { id: string; projectName: string; profile: BuildProfile; createdAt: string; status: string; files: number; artifactBytes?: number; error?: string };
 const BUILD_ROOT = (FileSystem.documentDirectory || '') + 'atolye360/builds/';
 const CONFIG_KEY = 'atolye360.buildWorker.config.v1';
 const SKIP = new Set(['node_modules','.git','.expo','.gradle','build','dist','coverage','android','ios']);
 const MAX_FILES = 400;
 const MAX_BYTES = 15 * 1024 * 1024;
+const BINARY_EXTENSIONS = ['.png','.jpg','.jpeg','.webp','.gif','.ttf','.otf','.woff','.woff2','.mp4','.mov','.mp3','.wav','.pdf'];
 
 function includePath(path: string) {
   const parts = path.split('/');
   if (parts.some(p => !p || p === '.' || p === '..' || SKIP.has(p) || p.startsWith('.env'))) return false;
   const lower = path.toLowerCase();
-  return !['.apk','.aab','.zip','.png','.jpg','.jpeg','.webp','.gif','.pdf','.db','.sqlite','.keystore','.jks','.mp4','.mov','.mp3','.jar','.class','.so','.dex','.bin'].some(ext => lower.endsWith(ext));
+  return !['.apk','.aab','.zip','.db','.sqlite','.keystore','.jks','.jar','.class','.so','.dex','.bin'].some(ext => lower.endsWith(ext));
 }
 async function collect(folder: string, prefix = ''): Promise<SourceFile[]> {
   const out: SourceFile[] = [];
@@ -32,7 +33,11 @@ async function collect(folder: string, prefix = ''): Promise<SourceFile[]> {
     if (!info.exists) continue;
     if (info.isDirectory) out.push(...await collect(uri + '/', path));
     else if (typeof info.size === 'number' && info.size <= 2 * 1024 * 1024) {
-      out.push({ path, content: await FileSystem.readAsStringAsync(uri) });
+      const binary = BINARY_EXTENSIONS.some(ext => path.toLowerCase().endsWith(ext));
+      const content = binary
+        ? await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 })
+        : await FileSystem.readAsStringAsync(uri);
+      out.push({ path, content, ...(binary ? { encoding: 'base64' as const } : {}) });
       if (out.length > MAX_FILES) throw new Error('Proje 400 dosya sınırını aşıyor.');
     }
   }
@@ -142,7 +147,7 @@ export default function BuildCenter({ projects, root }: Props) {
       const result = validate(collected);
       setFiles(collected); setErrors(result.errors);
       if (result.errors.length) throw new Error(result.errors.join('\n'));
-      const bytes = collected.reduce((sum, f) => sum + unescape(encodeURIComponent(f.content)).length, 0);
+      const bytes = collected.reduce((sum, f) => sum + (f.encoding === 'base64' ? Math.floor(f.content.length * 3 / 4) : unescape(encodeURIComponent(f.content)).length), 0);
       if (bytes > MAX_BYTES) throw new Error('Derleme paketi 15 MB sınırını aşıyor.');
       const app = result.appData.expo;
       const id = Date.now().toString(36);
