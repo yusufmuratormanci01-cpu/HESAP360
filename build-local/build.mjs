@@ -75,7 +75,7 @@ try {
   const android = path.join(root, 'android');
   const buildToolsDir = path.join(sdkRoot, 'build-tools', '36.0.0');
   await fs.mkdir(buildToolsDir, { recursive: true });
-  for (const tool of ['aapt2', 'aidl', 'zipalign', 'split-select']) {
+  for (const tool of ['aapt2', 'aidl', 'zipalign', 'split-select', 'apksigner']) {
     const nativeTool = path.join(termuxPrefix, 'bin', tool);
     const sdkTool = path.join(buildToolsDir, tool);
     try {
