@@ -409,7 +409,12 @@ export default function BuildCenter({ projects, root }: Props) {
   );
 }
 const s = StyleSheet.create({
-  wrap:{padding:16,paddingBottom:32,gap:13,backgroundColor:'#010603',flexGrow:1,overflow:'hidden'},\n  rainLayer:{...StyleSheet.absoluteFillObject,overflow:'hidden',opacity:0.20},\n  rainColumn:{position:'absolute',top:0,color:'#00FF66',fontSize:12,lineHeight:18,fontFamily:Platform.OS === 'android' ? 'monospace' : 'Courier',fontWeight:'700'},\n  hudTop:{flexDirection:'row',justifyContent:'space-between',borderBottomWidth:1,borderColor:'#00A83B',paddingBottom:7,marginBottom:5},\n  hudText:{color:'#00FF66',fontSize:8,fontWeight:'900',letterSpacing:1},\n  heroCode:{color:'#00FF66',fontSize:8,fontFamily:Platform.OS === 'android' ? 'monospace' : 'Courier',opacity:0.75,letterSpacing:1},
+  wrap:{padding:16,paddingBottom:32,gap:13,backgroundColor:'#010603',flexGrow:1,overflow:'hidden'},
+  rainLayer:{...StyleSheet.absoluteFillObject,overflow:'hidden',opacity:0.20},
+  rainColumn:{position:'absolute',top:0,color:'#00FF66',fontSize:12,lineHeight:18,fontFamily:Platform.OS === 'android' ? 'monospace' : 'Courier',fontWeight:'700'},
+  hudTop:{flexDirection:'row',justifyContent:'space-between',borderBottomWidth:1,borderColor:'#00A83B',paddingBottom:7,marginBottom:5},
+  hudText:{color:'#00FF66',fontSize:8,fontWeight:'900',letterSpacing:1},
+  heroCode:{color:'#00FF66',fontSize:8,fontFamily:Platform.OS === 'android' ? 'monospace' : 'Courier',opacity:0.75,letterSpacing:1},
   hero:{backgroundColor:'rgba(2,20,8,0.94)',borderRadius:4,padding:18,borderWidth:1,borderColor:'#00FF66',borderLeftWidth:3,borderRightWidth:3,gap:8,shadowColor:'#00FF66',shadowOpacity:0.3,shadowRadius:14,elevation:7},
   eyebrow:{color:'#00FF66',fontSize:10,fontWeight:'900',letterSpacing:1.4},
   title:{color:'#E8FFED',fontSize:23,fontWeight:'900',letterSpacing:0.5},
