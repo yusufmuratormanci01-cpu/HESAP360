@@ -318,10 +318,12 @@ export default function BuildCenter({ projects, root }: Props) {
         </View>
         <Pressable style={[s.primary,(busy || termuxBuilding || !selected || errors.length > 0) && s.disabled]} onPress={startTermuxBuild} disabled={busy || termuxBuilding || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>ATÖLYE360 içinden APK derle</Text>}</Pressable>
         <Text style={s.body}>Derleme aynı telefondaki Termux ortamında çalışır. İlk kurulumda termux-setup-storage, allow-external-apps=true, ATÖLYE360 için RUN_COMMAND izni, Node.js 20+, JDK 17 ve ARM64 uyumlu Android SDK gerekir.</Text>
-        {termuxBuildStatus ? <View style={s.report}>
-          <Text style={s.reportTitle}>Yerel derleme durumu: {termuxBuildStatus}</Text>
-          {termuxBuildLog ? <Text style={s.body}>{termuxBuildLog.slice(-3500)}</Text> : <Text style={s.body}>Derleme çıktısı bekleniyor…</Text>}
-        </View> : null}
+        <View style={s.consoleCard}>
+          <Text style={s.consoleTitle}>TERMUX CANLI KONSOL</Text>
+          <Text style={s.consoleMeta}>Gerçek komut çıktısı · Son 12.000 karakter</Text>
+          <Text selectable style={s.consoleText}>{termuxBuildLog || 'Termux çıktısı henüz alınmadı. Derleme başlatıldığında komutlar ve hata kayıtları burada görünecek.'}</Text>
+          {termuxBuildStatus ? <Text style={s.consoleStatus}>Durum: {termuxBuildStatus}</Text> : null}
+        </View>
         <Pressable style={[s.secondary,(busy || !selected || errors.length > 0) && s.disabled]} onPress={exportLocalPackage} disabled={busy || !selected || errors.length > 0}><Text style={s.primaryText}>Derleme paketini elle dışa aktar (yedek)</Text></Pressable>
       </View>
       <View style={s.card}>
@@ -354,6 +356,11 @@ const s = StyleSheet.create({
   disabled:{opacity:0.45},
   report:{backgroundColor:'#0B2239',borderRadius:10,padding:12,gap:6},
   reportTitle:{color:'#FFF',fontSize:13,fontWeight:'900'},
+  consoleCard:{backgroundColor:'#061421',borderRadius:12,padding:13,borderWidth:1,borderColor:'#31516B',gap:8},
+  consoleTitle:{color:'#8DE2BD',fontSize:13,fontWeight:'900',letterSpacing:1},
+  consoleMeta:{color:'#7F9BB1',fontSize:10},
+  consoleText:{color:'#D0E0EB',fontSize:10,lineHeight:16,fontFamily:Platform.OS === 'android' ? 'monospace' : 'Courier'},
+  consoleStatus:{color:'#8DD2FF',fontSize:11,fontWeight:'800'},
   error:{color:'#FFB6A8',fontSize:11,lineHeight:16},
   ok:{color:'#8DE2BD',fontSize:11,fontWeight:'800'},
   status:{color:'#8DD2FF',fontSize:10,fontWeight:'800'},
