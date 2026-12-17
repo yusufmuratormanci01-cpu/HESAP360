@@ -1,15 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
-import * as SecureStore from 'expo-secure-store';
 
 type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
 type Props = { projects: Project[]; root: string };
 type BuildProfile = 'apk' | 'aab';
 type SourceFile = { path: string; content: string; encoding?: 'base64' };
-type RemoteJob = { id: string; projectName: string; profile: BuildProfile; createdAt: string; status: string; files: number; artifactBytes?: number; error?: string };
-const BUILD_ROOT = (FileSystem.documentDirectory || '') + 'atolye360/builds/';
 const SKIP = new Set(['node_modules','.git','.expo','.gradle','build','dist','coverage','android','ios']);
 const MAX_FILES = 400;
 const MAX_BYTES = 15 * 1024 * 1024;
