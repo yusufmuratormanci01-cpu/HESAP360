@@ -10,9 +10,9 @@ A self-hosted Android build service. It receives an `ATOLYE360_BUILD_REQUEST_V1`
 - The worker runs untrusted project lifecycle scripts and Gradle build logic. Although build subprocesses receive a restricted environment, they still run inside the worker container and may access its filesystem/network. Deploy only in a disposable, single-purpose isolated VM with restricted egress, no Docker socket, no cloud metadata access, no unrelated credentials, strict CPU/RAM/disk limits and HTTPS. Do not run it on a personal computer or a shared production server.
 - Jobs are held in memory; a restart loses status metadata. Artifacts remain in the job directory until the host deletes them. Add persistent job storage, retention cleanup, rate limits, network egress controls and stronger sandboxing before public exposure.
 
-## Run with Docker
+## Run with Docker Compose
 
-Generate a long random token (at least 32 characters), then:
+The repository includes `docker-compose.build-worker.yml`. It binds the worker only to localhost; place a separately configured HTTPS reverse proxy in front of it. On a dedicated isolated VM, generate a long random token (at least 32 characters), then:
 
 ```bash
 export ATOLYE360_WORKER_TOKEN="$(openssl rand -hex 32)"
