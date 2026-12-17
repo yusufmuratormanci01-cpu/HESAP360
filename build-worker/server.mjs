@@ -1,5 +1,4 @@
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -49,7 +48,7 @@ function safeFilePath(value) {
   const parts = value.split('/');
   if (parts.some(p => !p || p === '.' || p === '..' || p.startsWith('.env') || ['node_modules','.git','.expo','.gradle','build','dist','android','ios'].includes(p))) return false;
   const lower = value.toLowerCase();
-  return !['.apk','.aab','.zip','.png','.jpg','.jpeg','.webp','.gif','.pdf','.db','.sqlite','.keystore','.jks','.mp4','.mov','.mp3','.jar','.class','.so','.dex','.bin'].some(ext => lower.endsWith(ext));
+  return !['.apk','.aab','.zip','.db','.sqlite','.keystore','.jks','.jar','.class','.so','.dex','.bin'].some(ext => lower.endsWith(ext));
 }
 function run(command, args, cwd, env, logFile, timeout = JOB_TIMEOUT_MS) {
   return new Promise((resolve, reject) => {
@@ -81,7 +80,8 @@ async function executeJob(job) {
       const destination = path.resolve(work, file.path);
       if (!destination.startsWith(work + path.sep)) throw new Error('Unsafe file path rejected.');
       await fs.mkdir(path.dirname(destination), { recursive: true });
-      await fs.writeFile(destination, file.content, { encoding: 'utf8', flag: 'wx' });
+      if (file.encoding === 'base64') await fs.writeFile(destination, Buffer.from(file.content, 'base64'), { flag: 'wx' });
+      else await fs.writeFile(destination, file.content, { encoding: 'utf8', flag: 'wx' });
     }
     const env = { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1', npm_config_audit: 'false', npm_config_fund: 'false' };
     await run('npm', ['install','--no-audit','--no-fund'], work, env, log, 12 * 60 * 1000);
@@ -120,7 +120,9 @@ async function handle(req, res) {
     let total = 0; const seen = new Set();
     for (const file of body.files) {
       if (!safeFilePath(file?.path) || typeof file.content !== 'string' || seen.has(file.path)) return send(res, 400, { error: 'Unsafe, duplicate, or invalid file entry.' });
-      const bytes = Buffer.byteLength(file.content, 'utf8');
+      if (file.encoding !== undefined && file.encoding !== 'base64') return send(res, 400, { error: 'Unsupported file encoding.' });
+      if (file.encoding === 'base64' && (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(file.content) || !['.png','.jpg','.jpeg','.webp','.gif','.ttf','.otf','.woff','.woff2','.mp4','.mov','.mp3','.wav','.pdf'].some(ext => file.path.toLowerCase().endsWith(ext)))) return send(res, 400, { error: 'Invalid binary asset.' });
+      const bytes = file.encoding === 'base64' ? Buffer.from(file.content, 'base64').length : Buffer.byteLength(file.content, 'utf8');
       if (bytes > MAX_FILE_BYTES) return send(res, 413, { error: 'A source file exceeds the size limit.' });
       total += bytes; seen.add(file.path);
       if (total > MAX_TOTAL_BYTES) return send(res, 413, { error: 'Build source exceeds the size limit.' });
