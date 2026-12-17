@@ -1,28 +1,27 @@
-# ATÖLYE360 — Sunucusuz Yerel Derleme Tasarımı
+# ATÖLYE360 — Telefonda yerel APK üretimi
 
-## Karar
-ATÖLYE360 için zorunlu bulut derleme sunucusu kullanılmayacak. Proje kaynakları telefonda kalacak; derleme işi kullanıcının kendi Android cihazında, yerel bir Linux/Termux çalışma ortamında yürütülecek. GitHub ve Expo bulut derlemesi zorunlu olmayacak.
+## Amaç
+Kullanıcının ATÖLYE360 içinde geliştirdiği Android projesinin APK dosyasını doğrudan aynı telefonda üretmek ve ATÖLYE360 uygulamasının içine geri almaktır.
 
-## Gerçekçi teknik sınır
-React Native uygulamasının kendi Android uygulama sandbox'ı içinde Node.js, JDK, Android SDK ve Gradle araç zincirini doğrudan çalıştırması mevcut Expo managed yapısında mümkün değil. Bu nedenle ilk sunucusuz sürüm, aynı telefondaki Termux ortamını yerel derleme motoru olarak kullanacak. Ağ üzerinden sunucuya kaynak gönderilmeyecek. Termux kurulumu ve Android SDK/Gradle araç zinciri cihazda yer kaplar; cihazın RAM, depolama ve ısıl sınırları derlemeyi etkiler.
+## Araçların görev ayrımı
+- **GitHub:** ATÖLYE360 kaynak kodunu güncellemek ve ATÖLYE360 uygulamasının güncelleme APK'sını hazırlamak için geçici geliştirme kanalıdır.
+- **ATÖLYE360:** Proje kaynaklarını toplar, ön kontrolleri yapar, yerel derlemeyi başlatır, durumunu izler ve APK'yı uygulama alanına alır.
+- **Termux:** Aynı Android telefonda Node.js, JDK, Android SDK ve Gradle işlemlerini yürüten yerel çalışma ortamıdır.
+- **Uzak derleme sunucusu:** Kullanıcının proje APK'sını üretmek için kullanılmaz.
 
-## Hedef mimari
-1. **ATÖLYE360 mobil uygulaması:** Proje düzenleme, dosya yönetimi, doğrulama ve yerel derleme paketi dışa aktarma.
-2. **Yerel köprü:** Android paylaşım/Belgeler alanı üzerinden proje paketi Termux'a aktarılır. İlk aşamada kullanıcı tarafından başlatılır; arka planda gizli servis yoktur.
-3. **Yerel derleme motoru:** Termux içinde Node.js 20, JDK 17, Android SDK command-line tools ve Gradle kullanılır. Derleme cihaz üzerinde yapılır.
-4. **Çıktı:** APK/AAB dosyası aynı cihazdaki ortak çıktı klasörüne yazılır ve ATÖLYE360'a geri alınır.
-5. **Gizlilik:** Kaynak dosyaları uzak derleme sunucusuna gönderilmez. GitHub hesabı, PAT veya bulut derleme hesabı gerekmeyecek.
+## Yerel akış
+1. ATÖLYE360 proje kaynaklarını Download/ATOLYE360 alanına derleme isteği olarak yazar.
+2. Android yerel modülü, Termux'un RUN_COMMAND servisini kullanıcı izniyle başlatır.
+3. Termux istek ve motor dosyalarını kendi özel depolamasına kopyalar. npm ve Gradle çalışmaları ortak depolama yerine burada yürür.
+4. Derleme motoru SDK/aapt2 uyumluluğunu kontrol eder, Expo prebuild ve Gradle APK görevini çalıştırır.
+5. Durum ve günlük dosyaları ATÖLYE360 tarafından izlenir.
+6. Başarılı APK, uygulamanın özel alanına kopyalanır ve paylaşma/yükleme akışına sunulur.
 
-## Aşamalar
-- Aşama 1: Sunucusuz derleme paketi biçimini sabitle ve yerel CLI derleme motorunu oluştur.
-- Aşama 2: Termux kurulum/ortam kontrol betiği ve Android SDK yapılandırmasını ekle.
-- Aşama 3: ATÖLYE360 Build Center'a sunucu alanları yerine "Yerel derleme paketi oluştur / APK'yı içe al" akışını ekle.
-- Aşama 4: Android paylaşım/intent köprüsüyle aktarımı azalt; kullanıcı onayıyla yerel derlemeyi başlat.
-- Aşama 5: APK debug, sonra imzalı release APK/AAB ve güvenli anahtar yönetimi.
+## Doğrulama şartları
+- Termux RUN_COMMAND izni ve allow-external-apps=true etkin olmalıdır.
+- Node.js 20+, JDK 17, Android SDK Platform 36 ve Build Tools 36.0.0 gerekir.
+- aapt2 hedef cihaz mimarisinde çalışmalıdır. Android SDK araçlarının ARM64 uyumluluğu doğrulanmadan telefon içi APK üretimi başarılı kabul edilmez.
+- İlk gerçek cihaz testi başarılı olana kadar sistem tamamlanmış sayılmaz.
 
-## Önemli sınırlar
-- Bu tasarımda uzak sunucu yoktur; Termux aynı telefonda çalışan yerel araç ortamıdır.
-- İlk debug APK derlemesi cihazda test amaçlıdır. Play Store AAB için imzalama anahtarı gerekir; anahtar uygulama kaynaklarına veya pakete gömülmeyecek.
-- Termux ve SDK kurulumundan önce cihazda yeterli boş alan kontrol edilmelidir.
-- İlk aşama tamamlanmadan "telefon doğrudan APK üretiyor" denmeyecek. Gerçek derleme, cihazda araç zinciri kurulduktan sonra doğrulanacak.
-- Mevcut v0.6.0 uzak worker kodu geçiş süresince korunur; yerel yol doğrulanmadan silinmez. Nihai ürün varsayılanı sunucusuz yerel derlemedir.
+## Güvenlik
+Termux RUN_COMMAND güçlü bir yetkidir. Yalnızca ATÖLYE360 gibi güvenilen uygulamaya verilmelidir. Proje kaynakları uzak sunucuya gönderilmez.
