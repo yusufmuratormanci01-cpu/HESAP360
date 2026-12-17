@@ -43,7 +43,7 @@ async function collectFiles(folder: string, prefix = ''): Promise<SourceFile[]> 
 export default function LocalAIBridge({ projects, root }: Props) {
   const [selectedId, setSelectedId] = useState('');
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('Bir proje seç; kaynak paketini ChatGPT'ye gönder, dönen düzeltme paketini buradan uygula.');
+  const [status, setStatus] = useState('Bir proje seç; kaynak paketini ChatGPT\'ye gönder, dönen düzeltme paketini buradan uygula.');
 
   useEffect(() => {
     if (!selectedId && projects.length) setSelectedId(projects[0].id);
