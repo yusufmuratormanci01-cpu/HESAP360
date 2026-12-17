@@ -3,6 +3,16 @@ import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'rea
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
+import { Platform } from 'react-native';
+import { requireNativeModule } from 'expo-modules-core';
+import buildEngine from './build-local/build-engine.json';
+
+type TermuxBridgeNative = {
+  startBuild(requestJson: string, buildScript: string): Promise<{ status: string; workspacePath: string }>;
+  getBuildStatus(): Promise<{ status: string; message: string; log: string }>;
+  collectApk(): Promise<string>;
+};
+const TermuxBridge = requireNativeModule<TermuxBridgeNative>('TermuxBridge');
 
 type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
 type Props = { projects: Project[]; root: string };
@@ -92,6 +102,9 @@ export default function BuildCenter({ projects, root }: Props) {
   const [errors, setErrors] = useState<string[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [savedApk, setSavedApk] = useState<string | null>(null);
+  const [termuxBuilding, setTermuxBuilding] = useState(false);
+  const [termuxBuildStatus, setTermuxBuildStatus] = useState('');
+  const [termuxBuildLog, setTermuxBuildLog] = useState('');
   const selected = projects.find(p => p.id === projectId);
 
   useEffect(() => {
@@ -143,6 +156,72 @@ export default function BuildCenter({ projects, root }: Props) {
     } catch (error: any) { Alert.alert('Paket oluşturulamadı',error?.message || 'Bilinmeyen hata.'); }
     finally { setBusy(false); }
   };
+
+
+  const startTermuxBuild = async () => {
+    if (!selected) return;
+    if (Platform.OS !== 'android') {
+      Alert.alert('Android gerekli', 'Yerel APK derlemesi yalnızca Android cihazda çalışır.');
+      return;
+    }
+    setBusy(true);
+    setErrors([]);
+    setTermuxBuildLog('');
+    setTermuxBuildStatus('starting');
+    try {
+      const collected = await collect(root + selected.id + '/');
+      const config = validate(collected), source = inspectSources(collected);
+      const allErrors = [...config.errors,...source.errors];
+      setFiles(collected); setErrors(allErrors); setWarnings(source.warnings);
+      if (allErrors.length) throw new Error(allErrors.join('\\n'));
+      const bytes = collected.reduce((sum,f) => sum + (f.encoding === 'base64' ? Math.floor(f.content.length * 3 / 4) : utf8Bytes(f.content)),0);
+      if (bytes > MAX_BYTES) throw new Error('Derleme paketi 15 MB sınırını aşıyor.');
+      const app = config.appData.expo;
+      const body = {
+        format:'ATOLYE360_BUILD_REQUEST_V1', id:Date.now().toString(36),
+        createdAt:new Date().toISOString(), project:{id:selected.id,name:selected.name},
+        target:'android', profile:'apk',
+        app:{name:app.name,slug:app.slug,version:app.version,package:app.android.package,versionCode:app.android.versionCode || null},
+        runtime:{node:'20',packageManager:'npm',framework:'expo'}, files:collected
+      };
+      const started = await TermuxBridge.startBuild(JSON.stringify(body), buildEngine.source);
+      setTermuxBuildStatus(started.status);
+      setTermuxBuilding(true);
+      Alert.alert('Yerel derleme başlatıldı', 'ATÖLYE360, derleme talebini aynı telefondaki Termux motoruna gönderdi. İşlem bitince APK otomatik olarak ATÖLYE360 içine alınacak.');
+    } catch (error: any) {
+      setTermuxBuildStatus('failed');
+      Alert.alert('Yerel derleme başlatılamadı', error?.message || 'Termux bağlantısı kurulamadı.');
+    } finally { setBusy(false); }
+  };
+
+  useEffect(() => {
+    if (!termuxBuilding) return;
+    let active = true;
+    const poll = async () => {
+      try {
+        const result = await TermuxBridge.getBuildStatus();
+        if (!active) return;
+        setTermuxBuildStatus(result.status);
+        setTermuxBuildLog(result.log || '');
+        if (result.status === 'success') {
+          const uri = await TermuxBridge.collectApk();
+          if (!active) return;
+          setSavedApk(uri);
+          setTermuxBuilding(false);
+          Alert.alert('APK hazır', 'APK dosyası otomatik olarak ATÖLYE360 içine alındı.');
+        } else if (result.status === 'failed') {
+          setTermuxBuilding(false);
+          Alert.alert('Derleme başarısız', (result.message || 'Termux derleme hatası.') + (result.log ? '\\n\\n' + result.log.slice(-1800) : ''));
+        }
+      } catch (error: any) {
+        if (!active) return;
+        setTermuxBuildLog(error?.message || 'Derleme durumu okunamadı.');
+      }
+    };
+    const timer = setInterval(poll, 3000);
+    poll();
+    return () => { active = false; clearInterval(timer); };
+  }, [termuxBuilding]);
 
   const importApk = async () => {
     setBusy(true);
@@ -227,11 +306,17 @@ export default function BuildCenter({ projects, root }: Props) {
           {warnings.map((w,i)=><Text key={'w'+i} style={s.body}>⚠ {w}</Text>)}
           <Text style={s.body}>{files.length} kaynak dosyası tarandı. JSON, proje ayarları, yerel import yolları ve birleştirme işaretleri kontrol edilir. Bu tarama tam TypeScript derlemesi değildir.</Text>
         </View>
-        <Pressable style={[s.primary,(busy || !selected || errors.length > 0) && s.disabled]} onPress={exportLocalPackage} disabled={busy || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>Yerel APK derleme paketi oluştur</Text>}</Pressable>
+        <Pressable style={[s.primary,(busy || termuxBuilding || !selected || errors.length > 0) && s.disabled]} onPress={startTermuxBuild} disabled={busy || termuxBuilding || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>ATÖLYE360 içinden APK derle</Text>}</Pressable>
+        <Text style={s.body}>Derleme aynı telefondaki Termux ortamında çalışır. İlk kullanımda Termux, JDK 17, Node.js 20+, Android SDK ve Termux komut izni gerekir.</Text>
+        {termuxBuildStatus ? <View style={s.report}>
+          <Text style={s.reportTitle}>Yerel derleme durumu: {termuxBuildStatus}</Text>
+          {termuxBuildLog ? <Text style={s.body}>{termuxBuildLog.slice(-3500)}</Text> : <Text style={s.body}>Derleme çıktısı bekleniyor…</Text>}
+        </View> : null}
+        <Pressable style={[s.secondary,(busy || !selected || errors.length > 0) && s.disabled]} onPress={exportLocalPackage} disabled={busy || !selected || errors.length > 0}><Text style={s.primaryText}>Derleme paketini elle dışa aktar (yedek)</Text></Pressable>
       </View>
       <View style={s.card}>
         <Text style={s.reportTitle}>APK'yı ATÖLYE360'a al</Text>
-        <Text style={s.body}>Termux derleme çıktısını veya başka bir APK dosyasını seç. ATÖLYE360 dosyayı kendi kalıcı alanına kopyalar.</Text>
+        <Text style={s.body}>Termux derleme çıktısını veya başka bir APK dosyasını seç. ATÖLYE360 dosyayı kendi kalıcı alanına kopyalar. Yerel derleme tamamlandığında APK otomatik alınır.</Text>
         <Pressable style={[s.secondary,busy && s.disabled]} onPress={importApk} disabled={busy}><Text style={s.primaryText}>APK dosyası seç ve içe aktar</Text></Pressable>
         {savedApk ? <><Text style={s.ok}>✓ APK hazır: {savedApk.split('/').pop()}</Text><Pressable style={s.primary} onPress={shareApk}><Text style={s.primaryText}>APK'yı paylaş / yüklemeye aktar</Text></Pressable></> : null}
       </View>
