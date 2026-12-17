@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 const PORT = Number(process.env.PORT || 8787);
 const TOKEN = process.env.ATOLYE360_WORKER_TOKEN || '';
 const ROOT = process.env.JOBS_DIR || '/srv/worker/jobs';
-const MAX_BODY = 20 * 1024 * 1024;
+const MAX_BODY = 24 * 1024 * 1024;
 const MAX_FILES = 400;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 15 * 1024 * 1024;
@@ -46,7 +46,7 @@ async function readBody(req) {
 function safeFilePath(value) {
   if (typeof value !== 'string' || !value || value.startsWith('/') || value.includes('\\') || value.includes('\0')) return false;
   const parts = value.split('/');
-  if (parts.some(p => !p || p === '.' || p === '..' || p.startsWith('.env') || ['node_modules','.git','.expo','.gradle','build','dist','android','ios'].includes(p))) return false;
+  if (parts.some(p => !p || p === '.' || p === '..' || p.startsWith('.env') || ['node_modules','.git','.expo','.gradle','build','dist','android','ios','.npmrc','.pypirc','id_rsa','id_ed25519','credentials','secrets'].includes(p.toLowerCase()))) return false;
   const lower = value.toLowerCase();
   return !['.apk','.aab','.zip','.db','.sqlite','.keystore','.jks','.jar','.class','.so','.dex','.bin'].some(ext => lower.endsWith(ext));
 }
