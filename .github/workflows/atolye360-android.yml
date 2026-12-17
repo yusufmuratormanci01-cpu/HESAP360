@@ -60,13 +60,22 @@ jobs:
         run: node --check build-local/build.mjs
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install --non-interactive
+      - name: Remove unnecessary Foojay toolchain resolver
+        run: |
+          # GitHub Actions already provides Java 17 via JAVA_HOME.
+          # Removing Foojay avoids its extra Gson dependency resolution in settings.gradle.
+          sed -i '/foojay-resolver-convention/d' android/settings.gradle
+          if grep -q 'foojay-resolver-convention' android/settings.gradle; then
+            echo "Foojay resolver entry still exists"
+            exit 1
+          fi
       - name: Build ATÖLYE360 update APK
         working-directory: android
         run: ./gradlew :app:assembleRelease --no-daemon
       - name: Upload ATÖLYE360 update APK
         uses: actions/upload-artifact@v4
         with:
-          name: ATOLYE360-v1.3.9-FOREGROUND-RETRY-UPDATE-APK
+          name: ATOLYE360-v1.4.0-LOCAL-BUILD-RECOVERY-UPDATE-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
