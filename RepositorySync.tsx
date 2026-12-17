@@ -43,7 +43,6 @@ export default function RepositorySync({ projects, root, db, onRefresh }: Props)
   const [status,setStatus]=useState('Depo senkronizasyonu için bir yerel proje seç.');
   const [lastBranch,setLastBranch]=useState('');
 
-  useEffect(()=>{ if (!selectedId && projects.length) setSelectedId(projects[0].id); },[projects,selectedId]);
 
   const credentials = async () => {
     const [token,repo,branch]=await Promise.all([
@@ -179,7 +178,8 @@ export default function RepositorySync({ projects, root, db, onRefresh }: Props)
         <Text style={s.eyebrow}>DOSYA SENKRONİZASYONU</Text>
         <Text style={s.title}>GitHub ↔ Yerel proje</Text>
         <Text style={s.body}>Uzak depoyu yerel projeye aktar veya yerel dosyaları ayrı bir dala gönder. Ana dal doğrudan değiştirilmez.</Text>
-        {projects.length===0 ? <Text style={s.note}>Henüz yerel proje yok. İlk içe aktarmada HESAP360 adlı proje otomatik oluşturulur.</Text> : (
+        <Text style={s.note}>Bir projeyi özellikle seçmezsen içe aktarma için yeni bir ATÖLYE360 projesi oluşturulur. Mevcut dosyaların üzerine yazılmasını önlemek için seçim yapmadan önce dikkat et.</Text>
+        {projects.length===0 ? <Text style={s.note}>Henüz yerel proje yok. İçe aktarma sırasında ATÖLYE360 projesi oluşturulacak.</Text> : (
           <View style={s.projectList}>
             <Text style={s.label}>Hedef proje</Text>
             {projects.map(p=><Pressable key={p.id} onPress={()=>setSelectedId(p.id)} style={[s.projectOption,selectedId===p.id&&s.projectSelected]}><Text style={s.projectText}>{selectedId===p.id?'●  ':'○  '}{p.name}</Text></Pressable>)}
