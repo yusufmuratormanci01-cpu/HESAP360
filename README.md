@@ -1,18 +1,18 @@
-# ATOLYE360
+# ATÖLYE360
 
-Local-first Android development workshop.
+Yerel öncelikli Android geliştirme atölyesi.
 
-## Version 0.6.0
-- On-device project catalog, source editor, backups and restore points
-- ChatGPT workspace file exchange without a GitHub token
-- Build Center prepares validated Android APK/AAB build requests
-- New self-hosted build worker foundation under `build-worker/`
+## Sürüm 0.7.0
+- Projeler, kaynak dosyaları, yedekleme ve sürüm geçmişi cihazda.
+- ChatGPT çalışma alanı JSON aktarımı; GitHub PAT gerektirmez.
+- Build Center artık uzak sunucu ayarı istemez; yerel derleme paketi üretir.
+- `build-local/build.mjs`, Termux üzerinde aynı Android telefonda derleme motorunun ilk CLI sürümüdür.
+- Sunucusuz mimari ve geçiş aşamaları: `LOCAL_BUILD_ARCHITECTURE.md`.
 
-## Build worker status
-The worker is a self-hosted Node service packaged with Docker. It accepts authenticated build requests, validates source paths and size limits, runs Expo prebuild and Gradle in a per-job workspace, and exposes job status and artifact download routes.
+## Yerel derleme durumu
+Derleme paketi ATÖLYE360 içinden dışa aktarılır. Termux üzerinde Node.js, JDK 17 ve Android SDK kurulduktan sonra `build-local/build.mjs` çalıştırılır. APK/AAB çıktısı yerel klasöre alınır.
 
-It is not deployed, connected to the mobile app, or security-audited. The worker executes project dependency lifecycle scripts, so it must run in a disposable, isolated environment with HTTPS, resource limits, restricted network access, no unrelated credentials, persistent job handling and artifact retention controls.
+**Önemli:** ATÖLYE360 uygulaması ile Termux arasındaki otomatik aktarım henüz tamamlanmadı. İlk gerçek cihaz derlemesi henüz doğrulanmadı. Debug APK test içindir; Play Store AAB için güvenli release imzalama ayrıca yapılandırılmalıdır.
 
-The APK profile currently produces a debug APK for testing. The AAB profile runs the release bundle task but does not configure a protected Play Store signing key; production AAB signing is a separate required milestone. No successful APK/AAB build is claimed.
-
-See `build-worker/README.md` for setup and API details.
+## Geçiş notu
+`build-worker/` içindeki eski uzak worker kodu geçiş boyunca korunur; yeni varsayılan mimari değildir. Yerel derleme cihazda doğrulandıktan sonra eski uzak worker temizlenecektir.
