@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import type * as SQLite from 'expo-sqlite';
 import RepositorySync from './RepositorySync';
 
 type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
-type Props = { projects: Project[]; root: string };
+type Props = { projects: Project[]; root: string; db: SQLite.SQLiteDatabase | null; onRefresh: () => Promise<void> };
 
 const TOKEN_KEY = 'atolye360.github.token';
 const REPO_KEY = 'atolye360.github.repository';
 const BRANCH_KEY = 'atolye360.github.branch';
 
-export default function GitHubBridge({ projects, root }: Props) {
+export default function GitHubBridge({ projects, root, db, onRefresh }: Props) {
   const [token, setToken] = useState('');
   const [repository, setRepository] = useState('yusufmuratormanci01-cpu/hesap360-android');
   const [branch, setBranch] = useState('main');
@@ -108,7 +109,7 @@ export default function GitHubBridge({ projects, root }: Props) {
         <Pressable style={s.secondary} onPress={forgetConnection}><Text style={s.secondaryText}>Kayıtlı bağlantıyı kaldır</Text></Pressable>
       </View>
 
-      <RepositorySync projects={projects} root={root} />
+      <RepositorySync projects={projects} root={root} db={db} onRefresh={onRefresh} />
 
       <View style={s.info}>
         <Text style={s.infoTitle}>Erişim nasıl çalışacak?</Text>
