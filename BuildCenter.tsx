@@ -80,6 +80,7 @@ function inspectSources(files: SourceFile[]) {
 function utf8Bytes(value: string) {
   return encodeURIComponent(value).replace(/%[0-9A-F]{2}/g, 'U').length;
 }
+function safeArtifactName(value: string) {
   return value.replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'') || 'atolye360-output.apk';
 }
 
