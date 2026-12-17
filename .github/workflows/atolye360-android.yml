@@ -21,15 +21,18 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm install --no-audit --no-fund
-      - run: npx expo prebuild --platform android --no-install
-      - name: Build debug APK
+      - name: Validate Expo project
+        run: npx expo-doctor
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install
+      - name: Build standalone release APK with embedded JavaScript bundle
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: ATOLYE360-0.1.0-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: ATOLYE360-0.1.1-standalone-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
