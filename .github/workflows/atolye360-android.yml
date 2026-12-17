@@ -23,6 +23,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm install --no-audit --no-fund
+      - name: TypeScript compile check
+        run: npm run typecheck
       - name: Validate Expo project
         run: npx expo-doctor
       - name: Generate native Android project
