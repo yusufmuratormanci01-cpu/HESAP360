@@ -33,6 +33,29 @@ function makeId() {
 function safeName(value: string) {
   return value.trim().replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'new-file.txt';
 }
+function safeRelativePath(value: string) {
+  if (!value || value.startsWith('/') || value.includes(String.fromCharCode(92))) return false;
+  return value.split('/').every(part => !!part && part !== '.' && part !== '..' && !part.startsWith('.env') && !['.git','node_modules','.expo','.gradle'].includes(part));
+}
+async function collectProjectFiles(folder: string, prefix = ''): Promise<{ path: string; content: string }[]> {
+  const result: { path: string; content: string }[] = [];
+  const names = await FileSystem.readDirectoryAsync(folder).catch(() => []);
+  for (const name of names) {
+    const path = prefix ? prefix + '/' + name : name;
+    if (!safeRelativePath(path)) continue;
+    const uri = folder + name;
+    const info = await FileSystem.getInfoAsync(uri);
+    if (!info.exists) continue;
+    if (info.isDirectory) result.push(...await collectProjectFiles(uri + '/', path));
+    else if (typeof info.size === 'number' && info.size <= 2 * 1024 * 1024) {
+      const ext = path.toLowerCase().split('.').pop() || '';
+      if (['apk','aab','zip','db','sqlite','keystore','jks','jar','class','so','dex','bin'].includes(ext)) continue;
+      result.push({ path, content: await FileSystem.readAsStringAsync(uri) });
+      if (result.length > 500) throw new Error('Yedek 500 dosya sınırını aşıyor.');
+    }
+  }
+  return result;
+}
 function formatDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'Yeni' : date.toLocaleDateString('tr-TR');
@@ -194,19 +217,10 @@ export default function App() {
       const allProjects = await db?.getAllAsync<Project>('SELECT * FROM projects ORDER BY name');
       const payload = [];
       for (const project of allProjects || []) {
-        const folder = ROOT + project.id + '/';
-        const names = await FileSystem.readDirectoryAsync(folder).catch(() => []);
-        const projectFiles = [];
-        for (const name of names) {
-          const uri = folder + name;
-          const info = await FileSystem.getInfoAsync(uri);
-          if (info.exists && !info.isDirectory) {
-            projectFiles.push({ name, content: await FileSystem.readAsStringAsync(uri) });
-          }
-        }
+        const projectFiles = await collectProjectFiles(ROOT + project.id + '/');
         payload.push({ project, files: projectFiles });
       }
-      const backup = { format: 'ATOLYE360_BACKUP_V1', exportedAt: new Date().toISOString(), projects: payload };
+      const backup = { format: 'ATOLYE360_BACKUP_V2', exportedAt: new Date().toISOString(), projects: payload };
       const backupDir = ROOT + 'backups/';
       await FileSystem.makeDirectoryAsync(backupDir, { intermediates: true });
       const target = backupDir + 'atolye360-backup-' + Date.now() + '.json';
@@ -226,7 +240,7 @@ export default function App() {
       if (picked.canceled || !picked.assets?.[0]) return;
       const raw = await FileSystem.readAsStringAsync(picked.assets[0].uri);
       const backup = JSON.parse(raw);
-      if (backup.format !== 'ATOLYE360_BACKUP_V1' || !Array.isArray(backup.projects)) {
+      if (!['ATOLYE360_BACKUP_V1','ATOLYE360_BACKUP_V2'].includes(backup.format) || !Array.isArray(backup.projects)) {
         throw new Error('Bu dosya ATÖLYE360 yedeği değil.');
       }
       if (!db) throw new Error('Veritabanı hazır değil.');
@@ -237,8 +251,13 @@ export default function App() {
         const folder = ROOT + id + '/';
         await FileSystem.makeDirectoryAsync(folder, { intermediates: true });
         for (const file of item.files || []) {
-          const name = safeName(String(file.name || 'restored.txt'));
-          await FileSystem.writeAsStringAsync(folder + name, String(file.content ?? ''));
+          const path = String(file.path || file.name || 'restored.txt');
+          if (!safeRelativePath(path) || typeof file.content !== 'string') throw new Error('Yedekte geçersiz dosya yolu veya içerik bulundu: ' + path);
+          const parts = path.split('/');
+          const name = parts.pop()!;
+          const directory = folder + (parts.length ? parts.join('/') + '/' : '');
+          await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+          await FileSystem.writeAsStringAsync(directory + name, file.content);
         }
         await db.runAsync(
           'INSERT INTO projects (id, name, description, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
@@ -364,9 +383,9 @@ export default function App() {
           {screen === 'backup' && (
             <>
               <View style={s.hero}><Text style={s.heroEyebrow}>VERİ GÜVENLİĞİ</Text><Text style={s.heroTitle}>Projelerin güvende kalsın.</Text><Text style={s.heroBody}>Projeleri JSON yedek paketi olarak dışa aktarabilir, başka bir cihazda geri yükleyebilirsin.</Text></View>
-              <View style={s.actionCard}><Text style={s.actionTitle}>Yedek oluştur</Text><Text style={s.actionBody}>Projelerin ve metin dosyalarının tamamını tek bir yedek dosyasına aktar.</Text><Pressable style={s.primaryButton} onPress={exportBackup} disabled={working}><Text style={s.primaryText}>{working ? 'Hazırlanıyor…' : 'Yedek oluştur ve paylaş'}</Text></Pressable></View>
+              <View style={s.actionCard}><Text style={s.actionTitle}>Yedek oluştur</Text><Text style={s.actionBody}>Projelerin ve alt klasörlerdeki kaynak dosyalarını tek bir yedek dosyasına aktar.</Text><Pressable style={s.primaryButton} onPress={exportBackup} disabled={working}><Text style={s.primaryText}>{working ? 'Hazırlanıyor…' : 'Yedek oluştur ve paylaş'}</Text></Pressable></View>
               <View style={s.actionCard}><Text style={s.actionTitle}>Yedekten geri yükle</Text><Text style={s.actionBody}>Daha önce oluşturduğun ATÖLYE360 JSON yedeğini seç. Mevcut projelerin silinmez; yedekler yeni kopyalar olarak eklenir.</Text><Pressable style={s.secondaryButton} onPress={importBackup} disabled={working}><Text style={s.secondaryText}>Yedek dosyası seç</Text></Pressable></View>
-              <Text style={s.footnote}>Yedekler cihazında saklanır. Büyük ikili dosyalar ve APK paketleri sonraki sürümde eklenecek.</Text>
+              <Text style={s.footnote}>Yedekler cihazında saklanır. Gizli anahtarlar, veritabanı dosyaları ve derleme paketleri güvenlik nedeniyle yedeğe alınmaz.</Text>
               <LocalVersionHistory projects={projects} root={ROOT} />
             </>
           )}
