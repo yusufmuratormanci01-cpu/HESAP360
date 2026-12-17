@@ -365,7 +365,8 @@ export default function App() {
               <View style={s.hero}><Text style={s.heroEyebrow}>VERİ GÜVENLİĞİ</Text><Text style={s.heroTitle}>Projelerin güvende kalsın.</Text><Text style={s.heroBody}>Projeleri JSON yedek paketi olarak dışa aktarabilir, başka bir cihazda geri yükleyebilirsin.</Text></View>
               <View style={s.actionCard}><Text style={s.actionTitle}>Yedek oluştur</Text><Text style={s.actionBody}>Projelerin ve metin dosyalarının tamamını tek bir yedek dosyasına aktar.</Text><Pressable style={s.primaryButton} onPress={exportBackup} disabled={working}><Text style={s.primaryText}>{working ? 'Hazırlanıyor…' : 'Yedek oluştur ve paylaş'}</Text></Pressable></View>
               <View style={s.actionCard}><Text style={s.actionTitle}>Yedekten geri yükle</Text><Text style={s.actionBody}>Daha önce oluşturduğun ATÖLYE360 JSON yedeğini seç. Mevcut projelerin silinmez; yedekler yeni kopyalar olarak eklenir.</Text><Pressable style={s.secondaryButton} onPress={importBackup} disabled={working}><Text style={s.secondaryText}>Yedek dosyası seç</Text></Pressable></View>
-              <Text style={s.footnote}>Yedekler cihazında saklanır. Büyük ikili dosyalar ve APK paketleri sonraki sürümde eklenecek.</Text>\n              <LocalVersionHistory projects={projects} root={ROOT} />
+              <Text style={s.footnote}>Yedekler cihazında saklanır. Büyük ikili dosyalar ve APK paketleri sonraki sürümde eklenecek.</Text>
+              <LocalVersionHistory projects={projects} root={ROOT} />
             </>
           )}
 
