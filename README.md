@@ -2,7 +2,12 @@
 
 Yerel öncelikli Android geliştirme atölyesi.
 
-## Sürüm 0.8.0
+## Sürüm 0.9.0
+- Çok dosyalı AI yaması yazılırken hata oluşursa proje otomatik olarak önceki dosya içeriklerine döndürülür.
+- Sürüm geçmişinden geri yükleme, seçilen noktadan sonra eklenen kaynak dosyaları da temizleyerek proje durumunu eşitler.
+- Geri yükleme sırasında hata oluşursa işlem öncesindeki kaynak dosyaları geri yüklenir.
+
+## Önceki sürüm 0.8.0
 - Projeler ve kaynak dosyaları cihazda SQLite + uygulama dosya alanında kalıcı saklanır.
 - AI çalışma paketi dışa aktarılır; ChatGPT tarafından hazırlanan değişiklik paketi projeye içe aktarılır.
 - Her AI değişiklik uygulamasından önce otomatik yerel sürüm noktası oluşturulur.
