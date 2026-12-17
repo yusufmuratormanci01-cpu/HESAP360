@@ -2,25 +2,33 @@
 
 Yerel öncelikli Android geliştirme atölyesi.
 
-## Sürüm 0.9.0
-- Çok dosyalı AI yaması yazılırken hata oluşursa proje otomatik olarak önceki dosya içeriklerine döndürülür.
-- Sürüm geçmişinden geri yükleme, seçilen noktadan sonra eklenen kaynak dosyaları da temizleyerek proje durumunu eşitler.
-- Geri yükleme sırasında hata oluşursa işlem öncesindeki kaynak dosyaları geri yüklenir.
+## Sürüm 1.3.0 — GitHub uyarlaması
 
-## Önceki sürüm 0.8.0
+Bu sürüm, mevcut ATÖLYE360 GitHub kaynak ağacını koruyarak önceki v1.3.0 çalışma paketiyle uyumlu sürüm ve derleme ayarlarını birleştirir.
 
-- Projeler ve kaynak dosyaları cihazda SQLite + uygulama dosya alanında kalıcı saklanır.
-- AI çalışma paketi dışa aktarılır; ChatGPT tarafından hazırlanan değişiklik paketi projeye içe aktarılır.
-- Her AI değişiklik uygulamasından önce otomatik yerel sürüm noktası oluşturulur.
-- Sürüm geçmişinden önceki kaynak dosyalar geri yüklenebilir.
-- Gizli dosyalar, bağımlılık klasörleri ve derleme çıktıları AI paketine alınmaz.
-- Android yerel derleme merkezi önceki sürümdeki gibi korunur.
+- Proje ve kaynak dosyaları SQLite + cihazın özel uygulama alanında saklanır.
+- AI çalışma paketi dışa aktarılır; ATOLYE360_AI_PATCH_V1 değişiklik paketi güvenli yedekleme ile içe aktarılır.
+- Yerel sürüm geçmişi ve geri yükleme korunur.
+- Derleme Merkezi kaynakları kontrol eder, Termux için yerel derleme isteği üretir ve oluşan APK'yı uygulamaya geri alır.
+- Kaynak kontrolü, gerçek APK derlemesi olarak gösterilmez.
+- Android sürüm kodu 15'e yükseltildi.
 
 ## AI kodlama akışı
+
 1. Projeyi AI Köprü ekranından çalışma paketi olarak dışa aktar.
 2. Paketi ChatGPT'ye vererek istenen kod değişikliklerini hazırla.
 3. Dönen ATOLYE360_AI_PATCH_V1 JSON dosyasını içe aktar.
-4. ATÖLYE360 önce otomatik geri dönüş noktası oluşturur; ardından onay verdiğinde dosyaları yazar.
+4. ATÖLYE360 önce otomatik geri dönüş noktası oluşturur; ardından dosyaları yazar.
 
-## Sınırlar
-Bu sürüm ChatGPT hesabına doğrudan API bağlantısı kurmaz; çalışma paketi içe/dışa aktarma akışını güvenli hale getirir. APK/AAB üretimi için yerel Termux + Android SDK araç zinciri gereklidir ve gerçek cihaz derlemesi ayrıca doğrulanmalıdır.
+## Yerel APK akışı
+
+1. Derleme Merkezi'nde projeyi kontrol et.
+2. Yerel APK derleme paketi oluştur.
+3. Aynı telefondaki Termux ortamında `node build-local/build.mjs <paket.json>` komutunu çalıştır.
+4. Oluşan APK'yı Derleme Merkezi'nden içe aktar.
+
+Termux, JDK 17 ve Android SDK araç zinciri gerekir. Uygulama içinden tek başına APK üretildiği iddia edilmez; gerçek derleme sonucu GitHub Actions doğrulamasından ve cihaz testinden ayrı değerlendirilir.
+
+## Uyarlama notu
+
+Önceki `ATOLYE360_GUNCELLEME_v1.3.0.json` dosyasındaki `App.tsx`, farklı bir proje kimliği ve AsyncStorage tabanlı farklı bir uygulama mimarisi içindi. Bu nedenle mevcut SQLite, AI Köprü, sürüm geçmişi ve yerel derleme özelliklerinin üzerine yazılmadı. Yalnızca mevcut kaynak yapısıyla uyumlu sürüm ve derleme akışı güncellendi. Native tanılama taslağı APK derleme motoru olmadığı için bu sürümde etkinleştirilmedi.
