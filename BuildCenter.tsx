@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View, Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
-import { Platform } from 'react-native';
 import { requireNativeModule } from 'expo-modules-core';
 import buildEngine from './build-local/build-engine.json';
 
@@ -307,7 +306,7 @@ export default function BuildCenter({ projects, root }: Props) {
           <Text style={s.body}>{files.length} kaynak dosyası tarandı. JSON, proje ayarları, yerel import yolları ve birleştirme işaretleri kontrol edilir. Bu tarama tam TypeScript derlemesi değildir.</Text>
         </View>
         <Pressable style={[s.primary,(busy || termuxBuilding || !selected || errors.length > 0) && s.disabled]} onPress={startTermuxBuild} disabled={busy || termuxBuilding || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>ATÖLYE360 içinden APK derle</Text>}</Pressable>
-        <Text style={s.body}>Derleme aynı telefondaki Termux ortamında çalışır. İlk kullanımda Termux, JDK 17, Node.js 20+, Android SDK ve Termux komut izni gerekir.</Text>
+        <Text style={s.body}>Derleme aynı telefondaki Termux ortamında çalışır. İlk kurulumda termux-setup-storage, allow-external-apps=true, ATÖLYE360 için RUN_COMMAND izni, Node.js 20+, JDK 17 ve ARM64 uyumlu Android SDK gerekir.</Text>
         {termuxBuildStatus ? <View style={s.report}>
           <Text style={s.reportTitle}>Yerel derleme durumu: {termuxBuildStatus}</Text>
           {termuxBuildLog ? <Text style={s.body}>{termuxBuildLog.slice(-3500)}</Text> : <Text style={s.body}>Derleme çıktısı bekleniyor…</Text>}
