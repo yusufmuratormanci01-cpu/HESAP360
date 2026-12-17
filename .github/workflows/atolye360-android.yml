@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'App.tsx'
+      - 'LocalAIBridge.tsx'
+      - 'LocalVersionHistory.tsx'
       - 'app.json'
       - 'package.json'
       - 'tsconfig.json'
@@ -21,6 +23,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm install --no-audit --no-fund
+      - name: TypeScript validation
+        run: npm run typecheck
       - name: Validate Expo project
         run: npx expo-doctor
       - name: Generate native Android project
@@ -32,7 +36,7 @@ jobs:
           ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: ATOLYE360-0.1.1-standalone-APK
+          name: ATOLYE360-0.3.1-standalone-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
