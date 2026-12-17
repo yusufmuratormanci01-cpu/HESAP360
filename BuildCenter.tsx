@@ -14,15 +14,40 @@ type TermuxBridgeNative = {
 const TermuxBridge = requireNativeModule<TermuxBridgeNative>('TermuxBridge');
 
 function waitUntilAppIsActive(): Promise<void> {
-  if (AppState.currentState === 'active') return new Promise(resolve => requestAnimationFrame(() => resolve()));
   return new Promise(resolve => {
-    const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active') {
-        subscription.remove();
-        setTimeout(resolve, 450);
+    const waitForResume = () => {
+      if (AppState.currentState !== 'active') {
+        const subscription = AppState.addEventListener('change', state => {
+          if (state === 'active') {
+            subscription.remove();
+            setTimeout(waitForResume, 900);
+          }
+        });
+        return;
       }
-    });
+      setTimeout(() => {
+        if (AppState.currentState === 'active') resolve();
+        else waitForResume();
+      }, 900);
+    };
+    waitForResume();
   });
+}
+
+async function startTermuxBuildInForeground(requestJson: string, script: string) {
+  let lastError: any;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await waitUntilAppIsActive();
+    try {
+      return await TermuxBridge.startBuild(requestJson, script);
+    } catch (error: any) {
+      lastError = error;
+      const message = String(error?.message || error);
+      const backgroundBlocked = /BackgroundServiceStartNotAllowedException|app is in background|background uid/i.test(message);
+      if (!backgroundBlocked || attempt === 2) throw error;
+    }
+  }
+  throw lastError || new Error('Termux servisi başlatılamadı.');
 }
 
 type Project = { id: string; name: string; description: string; created_at: string; updated_at: string };
@@ -239,13 +264,10 @@ export default function BuildCenter({ projects, root }: Props) {
         app:{name:app.name,slug:app.slug,version:app.version,package:app.android.package,versionCode:app.android.versionCode || null},
         runtime:{node:'20',packageManager:'npm',framework:'expo'}, files:collected
       };
-      // Android 12+ rejects Termux service starts while the host app is backgrounded.
-      // If the user leaves during source collection, wait until ATÖLYE360 is active again.
-      if (AppState.currentState !== 'active') {
-        setTermuxBuildStatus('waiting_for_foreground');
-        await waitUntilAppIsActive();
-      }
-      const started = await TermuxBridge.startBuild(JSON.stringify(body), buildEngine.source);
+      // Queue the Termux launch until Android confirms ATÖLYE360 is resumed.
+      // Retry only the Android background-start rejection; never retry real build errors.
+      setTermuxBuildStatus('waiting_for_foreground');
+      const started = await startTermuxBuildInForeground(JSON.stringify(body), buildEngine.source);
       setTermuxBuildStatus(started.status);
       setTermuxBuildStartedAt(Date.now());
       setTermuxBuilding(true);
