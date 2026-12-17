@@ -1,12 +1,13 @@
 {
   "name": "atolye360",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "main": "node_modules/expo/AppEntry.js",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "validate": "npm run typecheck && npx expo-doctor"
   },
   "dependencies": {
     "expo": "~54.0.0",
