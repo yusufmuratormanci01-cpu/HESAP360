@@ -153,25 +153,55 @@ try {
     await fs.rm(extractDir, { recursive: true, force: true });
     await fs.rm(archive, { force: true });
   }
-  // Point the generated Android project at the ARM64-host NDK and pin its
-  // version so AGP does not silently select the old x86_64-only NDK.
+  // Pin the same ARM64-host NDK version in every Gradle location.
   const appGradlePath = path.join(android, 'app', 'build.gradle');
+  const rootGradlePath = path.join(android, 'build.gradle');
   let appGradleText = await fs.readFile(appGradlePath, 'utf8');
-  if (/ndkVersion\\s*(?:=\\s*)?['"][^'"]+['"]/.test(appGradleText)) {
-    appGradleText = appGradleText.replace(/ndkVersion\\s*(?:=\\s*)?['"][^'"]+['"]/, "ndkVersion = '" + ndkVersion + "'");
+  let rootGradleText = await fs.readFile(rootGradlePath, 'utf8');
+
+  // Expo's generated root build.gradle owns rootProject.ext.ndkVersion.
+  // Updating only app/build.gradle or ndk.dir causes CXX1104 version mismatch.
+  const ndkAssignment = /\\bndkVersion\\s*=\\s*['"][^'"]+['"]/;
+  if (ndkAssignment.test(rootGradleText)) {
+    rootGradleText = rootGradleText.replace(ndkAssignment, "ndkVersion = '" + ndkVersion + "'");
   } else {
-    appGradleText = appGradleText.replace(/android\\s*\\{/, "android {\\n    ndkVersion = '" + ndkVersion + "'");
+    const extBlock = /ext\\s*\\{/;
+    if (!extBlock.test(rootGradleText)) throw new Error('Gradle kök dosyasında ext bloğu bulunamadı; NDK sürümü güvenle sabitlenemedi.');
+    rootGradleText = rootGradleText.replace(extBlock, "ext {\\n        ndkVersion = '" + ndkVersion + "'");
   }
-  await fs.writeFile(appGradlePath, appGradleText);
+  await fs.writeFile(rootGradlePath, rootGradleText);
+
+  // Keep app-level declarations aligned if this Expo template declares one.
+  if (/\\bndkVersion\\s*(?:=\\s*)?['"][^'"]+['"]/.test(appGradleText)) {
+    appGradleText = appGradleText.replace(/\\bndkVersion\\s*(?:=\\s*)?['"][^'"]+['"]/, "ndkVersion = '" + ndkVersion + "'");
+    await fs.writeFile(appGradlePath, appGradleText);
+  }
+
+  // Android Gradle requires sdk.dir; ndk.dir alone is not sufficient.
   const localPropertiesPath = path.join(android, 'local.properties');
-  let localProperties = await fs.readFile(localPropertiesPath, 'utf8').catch(() => '');
-  const ndkDirLine = 'ndk.dir=' + ndkDir;
-  if (/^ndk\\.dir=.*$/m.test(localProperties)) {
-    localProperties = localProperties.replace(/^ndk\\.dir=.*$/m, ndkDirLine);
-  } else {
-    localProperties += (localProperties.endsWith('\\n') || !localProperties ? '' : '\\n') + ndkDirLine + '\\n';
+  const localProperties = await fs.readFile(localPropertiesPath, 'utf8').catch(() => '');
+  const properties = new Map();
+  for (const line of localProperties.split(/\\r?\\n/)) {
+    const index = line.indexOf('=');
+    if (index > 0 && !line.trimStart().startsWith('#')) properties.set(line.slice(0, index), line.slice(index + 1));
   }
-  await fs.writeFile(localPropertiesPath, localProperties);
+  properties.set('sdk.dir', sdkRoot);
+  properties.set('ndk.dir', ndkDir);
+  await fs.writeFile(localPropertiesPath, [...properties].map(([key, value]) => key + '=' + value).join('\\n') + '\\n');
+
+  // Fail before Gradle if Expo's settings plugin/autolinking was not generated.
+  const settingsGradlePath = path.join(android, 'settings.gradle');
+  const settingsGradleText = await fs.readFile(settingsGradlePath, 'utf8');
+  if (!settingsGradleText.includes('expo-autolinking-settings') || !settingsGradleText.includes('useExpoModules')) {
+    throw new Error('Expo autolinking yapılandırması settings.gradle içinde eksik. Prebuild çıktısı geçersiz; Gradle başlatılmadı.');
+  }
+  // Confirm all SDK/NDK paths and versions are exactly what Gradle will consume.
+  if (!rootGradleText.includes("ndkVersion = '" + ndkVersion + "'")) {
+    throw new Error('Kök Gradle dosyasında NDK sürümü güncellenemedi.');
+  }
+  if (!properties.has('sdk.dir') || !properties.has('ndk.dir')) {
+    throw new Error('Android SDK/NDK yolları local.properties dosyasına yazılamadı.');
+  }
   const gradleProperties = path.join(android, 'gradle.properties');
   let gradleConfig = await fs.readFile(gradleProperties, 'utf8').catch(() => '');
   const aaptOverride = 'android.aapt2FromMavenOverride=' + aapt2;
