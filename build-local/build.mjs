@@ -31,7 +31,11 @@ const heartbeat = setInterval(() => {
 }, 15_000);
 heartbeat.unref?.();
 const run = (command, args, cwd, env = {}) => new Promise((resolve, reject) => {
-  const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: 'inherit' });
+  // Termux injects LD_PRELOAD for its shell environment; native NDK host tools
+  // must not inherit it or the ARM64 clang linker can fail at startup.
+  const childEnv = { ...process.env, ...env };
+  delete childEnv.LD_PRELOAD;
+  const child = spawn(command, args, { cwd, env: childEnv, stdio: 'inherit' });
   child.on('error', reject);
   child.on('close', code => code === 0 ? resolve() : reject(new Error(command + ' işlemi ' + code + ' koduyla bitti.')));
 });
