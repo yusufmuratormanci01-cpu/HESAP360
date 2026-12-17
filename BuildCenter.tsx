@@ -77,7 +77,7 @@ function inspectSources(files: SourceFile[]) {
   }
   return { errors, warnings };
 }
-function safeArtifactName(value: string) {
+function utf8Bytes(value: string) {\n  return encodeURIComponent(value).replace(/%[0-9A-F]{2}/g, 'U').length;\n}\nfunction safeArtifactName(value: string) {
   return value.replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'') || 'atolye360-output.apk';
 }
 
@@ -120,7 +120,7 @@ export default function BuildCenter({ projects, root }: Props) {
       const allErrors = [...config.errors,...source.errors];
       setFiles(collected); setErrors(allErrors); setWarnings(source.warnings);
       if (allErrors.length) throw new Error(allErrors.join('\\n'));
-      const bytes = collected.reduce((sum,f) => sum + (f.encoding === 'base64' ? Math.floor(f.content.length * 3 / 4) : new TextEncoder().encode(f.content).length),0);
+      const bytes = collected.reduce((sum,f) => sum + (f.encoding === 'base64' ? Math.floor(f.content.length * 3 / 4) : utf8Bytes(f.content)),0);
       if (bytes > MAX_BYTES) throw new Error('Derleme paketi 15 MB sınırını aşıyor.');
       const app = config.appData.expo;
       const body = {
