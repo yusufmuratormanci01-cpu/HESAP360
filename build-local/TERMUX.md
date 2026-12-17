@@ -7,7 +7,7 @@ Bu akışta GitHub yalnızca ATÖLYE360 kaynak kodunu güncellemek ve kontrol et
 - Termux (resmî F-Droid veya Termux GitHub sürümü)
 - Termux içinde Node.js 20+ ve JDK 17
 - Android SDK Platform 36 ve Build Tools 36.0.0
-- Cihazın mimarisiyle uyumlu, çalıştırılabilir `aapt2`
+- Termux deposundan gelen ARM64 `aapt2`, `aidl`, `zipalign` ve `apksigner` araçları
 - Gradle bağımlılıklarını indirmek için internet ve yeterli boş depolama
 
 ## Bir defalık Termux hazırlığı
@@ -17,7 +17,7 @@ Termux'u açıp şu komutları çalıştır:
 ```sh
 termux-setup-storage
 pkg update && pkg upgrade
-pkg install nodejs-lts openjdk-17
+pkg install nodejs-lts openjdk-17 aapt aapt2 aidl apksigner d8
 mkdir -p ~/.termux
 printf 'allow-external-apps=true\n' >> ~/.termux/termux.properties
 termux-reload-settings
@@ -44,7 +44,7 @@ Kalıcı olması için bu iki satırı `~/.bashrc` dosyasına ekle.
 
 ## Cihaz mimarisi hakkında önemli sınır
 
-Android SDK'nın standart Linux araçlarının tümü ARM64 Android/Termux üzerinde çalışmayabilir. Derleme başlamadan önce motor `aapt2 version` kontrolü yapar. Bu kontrol başarısızsa Gradle derlemesi başlatılmaz ve hata ATÖLYE360 içinde gösterilir. ARM64 uyumlu Android Build Tools bulunmadan telefonda APK üretimi mümkün olmayabilir. Bu nedenle gerçek telefonda başarılı APK alınana kadar özellik tamamlanmış sayılmaz.
+Google'ın SDK içindeki Linux `aapt2` dosyası ARM64 Android'de çalışmayabilir. Bu nedenle motor Termux'un yerel `aapt2` aracını doğrular, Gradle `android.aapt2FromMavenOverride` ayarını bu araca yönlendirir ve mevcut Termux `aidl`/`zipalign`/`split-select` araçlarını SDK Build Tools klasörüne bağlar. Yerel araçlar eksikse derleme hata verir. Gerçek telefonda başarılı APK alınana kadar özellik tamamlanmış sayılmaz.
 
 ## Güvenlik ve çıktı
 
