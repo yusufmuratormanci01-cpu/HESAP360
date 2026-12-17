@@ -7,7 +7,7 @@ A self-hosted Android build service. It receives an `ATOLYE360_BUILD_REQUEST_V1`
 - This is an early worker implementation, not yet deployed or security-audited.
 - APK profile produces a debug APK suitable for installation/testing, not a Play Store release.
 - AAB profile runs the Gradle release bundle task. A production Play Store AAB requires a protected release keystore and signing configuration; this starter does not provision or inject signing credentials.
-- The worker runs untrusted project lifecycle scripts during npm install. Deploy it in a disposable, isolated VM/container with no access to personal files, cloud metadata, or other secrets. Do not run it on a personal computer or a server that contains unrelated credentials.
+- The worker runs untrusted project lifecycle scripts and Gradle build logic. Although build subprocesses receive a restricted environment, they still run inside the worker container and may access its filesystem/network. Deploy only in a disposable, single-purpose isolated VM with restricted egress, no Docker socket, no cloud metadata access, no unrelated credentials, strict CPU/RAM/disk limits and HTTPS. Do not run it on a personal computer or a shared production server.
 - Jobs are held in memory; a restart loses status metadata. Artifacts remain in the job directory until the host deletes them. Add persistent job storage, retention cleanup, rate limits, network egress controls and stronger sandboxing before public exposure.
 
 ## Run with Docker
@@ -34,4 +34,4 @@ All endpoints require `Authorization: Bearer <token>`.
 - `GET /v1/builds/:id` to poll status.
 - `GET /v1/builds/:id/artifact` to download a completed artifact.
 
-Only one build runs at a time. Requests are limited to 400 text files and 15 MB total source content.
+Only one build runs at a time. Requests are limited to 400 files and 15 MB total decoded source content. Approved image, font, audio and video asset extensions can be uploaded as base64; executable binaries, archives, native libraries, keystores and database files are rejected. The build subprocess receives a restricted environment that does not include the worker bearer token, and the in-memory queue accepts at most two active/pending jobs.
