@@ -116,43 +116,62 @@ try {
       await fs.symlink(nativeTool, sdkTool);
     } catch {}
   }
-  // React Native Android plugin requires a complete Android NDK package.
-  // Termux SDK installations can leave an NDK directory without source.properties;
-  // Gradle treats that as a corrupt installation and fails with CXX1101.
-  const appGradle = await fs.readFile(path.join(android, 'app', 'build.gradle'), 'utf8').catch(() => '');
-  const rootGradle = await fs.readFile(path.join(android, 'build.gradle'), 'utf8').catch(() => '');
-  const ndkMatch = (appGradle + '\\n' + rootGradle).match(/ndkVersion\\s*(?:=\\s*)?['"]([^'"]+)['"]/);
-  const requiredNdk = ndkMatch?.[1] || '27.1.12297006';
-  const ndkDir = path.join(sdkRoot, 'ndk', requiredNdk);
+  // Samsung/Termux runs on ARM64. NDK r27 ships Linux x86_64 host tools only,
+  // which cannot execute on this device. NDK r31 beta1 is the first official
+  // Linux ARM64 host package; use its native host toolchain instead of spoofing
+  // NDK clang with Termux's standalone Android-target clang.
+  const ndkVersion = '31.0.16996043';
+  const ndkDir = path.join(sdkRoot, 'ndk', ndkVersion);
   const ndkProperties = path.join(ndkDir, 'source.properties');
+  const ndkHostBin = path.join(ndkDir, 'toolchains', 'llvm', 'prebuilt', 'linux-arm64', 'bin');
+  const ndkClang = path.join(ndkHostBin, 'clang');
+  const ndkCmakeToolchain = path.join(ndkDir, 'build', 'cmake', 'android.toolchain.cmake');
   let ndkReady = false;
   try {
     const metadata = await fs.readFile(ndkProperties, 'utf8');
-    ndkReady = metadata.includes('Pkg.Revision');
+    await fs.access(ndkClang);
+    await fs.access(ndkCmakeToolchain);
+    ndkReady = metadata.includes('31.0.16996043');
   } catch {}
   if (!ndkReady) {
-    console.warn('NDK ' + requiredNdk + ' eksik veya bozuk; Android SDK paket yöneticisiyle onarılıyor.');
-    const sdkManagerCandidates = [
-      path.join(sdkRoot, 'cmdline-tools', 'latest', 'bin', 'sdkmanager'),
-      path.join(sdkRoot, 'cmdline-tools', 'bin', 'sdkmanager'),
-      path.join(sdkRoot, 'tools', 'bin', 'sdkmanager')
-    ];
-    let sdkManager = null;
-    for (const candidate of sdkManagerCandidates) {
-      try { await fs.access(candidate); sdkManager = candidate; break; } catch {}
-    }
-    if (!sdkManager) {
-      throw new Error('Android NDK ' + requiredNdk + ' eksik/bozuk ve sdkmanager bulunamadı. SDK Command-line Tools kurulumu gerekli; eksik NDK ile APK derlenemez.');
-    }
+    const archive = path.join(process.env.TMPDIR || '/data/data/com.termux/files/usr/tmp', 'android-ndk-r31-beta1-linux-arm64.zip');
+    await fs.mkdir(path.dirname(archive), { recursive: true });
+    console.log('Linux ARM64 host destekli Android NDK r31 beta1 indiriliyor (yaklaşık 687 MB).');
+    await run('curl', ['-L', '--fail', '--retry', '3', '--output', archive,
+      'https://dl.google.com/android/repository/android-ndk-r31-beta1-linux-arm64.zip'], root);
+    await run('bash', ['-lc',
+      'echo "be1d2d5505fcee614bb81e43b77abf06b8751be3  ' + archive + '" | sha1sum -c -'], root);
+    const extractDir = path.join(path.dirname(archive), 'ndk-r31-extract');
+    await fs.rm(extractDir, { recursive: true, force: true });
+    await fs.mkdir(extractDir, { recursive: true });
+    await run('unzip', ['-q', archive, '-d', extractDir], root);
+    const extracted = path.join(extractDir, 'android-ndk-r31-beta1');
+    await fs.access(path.join(extracted, 'toolchains', 'llvm', 'prebuilt', 'linux-arm64', 'bin', 'clang'));
     await fs.rm(ndkDir, { recursive: true, force: true });
     await fs.mkdir(path.dirname(ndkDir), { recursive: true });
-    await run(sdkManager, ['--sdk_root=' + sdkRoot, '--install', 'ndk;' + requiredNdk], root);
-    const repairedMetadata = await fs.readFile(ndkProperties, 'utf8').catch(() => '');
-    if (!repairedMetadata.includes('Pkg.Revision')) {
-      throw new Error('NDK ' + requiredNdk + ' indirildi ancak source.properties doğrulanamadı. SDK paket kurulumu tamamlanmadı.');
-    }
+    await fs.rename(extracted, ndkDir);
+    await fs.rm(extractDir, { recursive: true, force: true });
+    await fs.rm(archive, { force: true });
   }
-
+  // Point the generated Android project at the ARM64-host NDK and pin its
+  // version so AGP does not silently select the old x86_64-only NDK.
+  const appGradlePath = path.join(android, 'app', 'build.gradle');
+  let appGradleText = await fs.readFile(appGradlePath, 'utf8');
+  if (/ndkVersion\\s*(?:=\\s*)?['"][^'"]+['"]/.test(appGradleText)) {
+    appGradleText = appGradleText.replace(/ndkVersion\\s*(?:=\\s*)?['"][^'"]+['"]/, "ndkVersion = '" + ndkVersion + "'");
+  } else {
+    appGradleText = appGradleText.replace(/android\\s*\\{/, "android {\\n    ndkVersion = '" + ndkVersion + "'");
+  }
+  await fs.writeFile(appGradlePath, appGradleText);
+  const localPropertiesPath = path.join(android, 'local.properties');
+  let localProperties = await fs.readFile(localPropertiesPath, 'utf8').catch(() => '');
+  const ndkDirLine = 'ndk.dir=' + ndkDir;
+  if (/^ndk\\.dir=.*$/m.test(localProperties)) {
+    localProperties = localProperties.replace(/^ndk\\.dir=.*$/m, ndkDirLine);
+  } else {
+    localProperties += (localProperties.endsWith('\\n') || !localProperties ? '' : '\\n') + ndkDirLine + '\\n';
+  }
+  await fs.writeFile(localPropertiesPath, localProperties);
   const gradleProperties = path.join(android, 'gradle.properties');
   let gradleConfig = await fs.readFile(gradleProperties, 'utf8').catch(() => '');
   const aaptOverride = 'android.aapt2FromMavenOverride=' + aapt2;
