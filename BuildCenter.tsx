@@ -8,7 +8,7 @@ import buildEngine from './build-local/build-engine.json';
 
 type TermuxBridgeNative = {
   startBuild(requestJson: string, buildScript: string): Promise<{ status: string; workspacePath: string }>;
-  getBuildStatus(): Promise<{ status: string; message: string; log: string; startedAt: number }>;
+  getBuildStatus(): Promise<{ status: string; message: string; log: string; startedAt: number; updatedAt: number }>;
   collectApk(): Promise<string>;
 };
 const TermuxBridge = requireNativeModule<TermuxBridgeNative>('TermuxBridge');
