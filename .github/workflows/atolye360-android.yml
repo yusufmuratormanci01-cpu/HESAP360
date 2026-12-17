@@ -4,12 +4,19 @@ on:
   push:
     paths:
       - '**/*.tsx'
+      - '**/*.ts'
+      - '**/*.js'
+      - '**/*.jsx'
+      - 'package-lock.json'
       - 'App.tsx'
       - 'app.json'
       - 'package.json'
       - 'tsconfig.json'
       - 'README.md'
       - '.github/workflows/atolye360-android.yml'
+concurrency:
+  group: atolye360-android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,7 +25,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
