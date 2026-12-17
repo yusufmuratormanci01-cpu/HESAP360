@@ -10,7 +10,6 @@ type BuildProfile = 'apk' | 'aab';
 type SourceFile = { path: string; content: string; encoding?: 'base64' };
 type RemoteJob = { id: string; projectName: string; profile: BuildProfile; createdAt: string; status: string; files: number; artifactBytes?: number; error?: string };
 const BUILD_ROOT = (FileSystem.documentDirectory || '') + 'atolye360/builds/';
-const CONFIG_KEY = 'atolye360.buildWorker.config.v1';
 const SKIP = new Set(['node_modules','.git','.expo','.gradle','build','dist','coverage','android','ios']);
 const MAX_FILES = 400;
 const MAX_BYTES = 15 * 1024 * 1024;
@@ -57,7 +56,6 @@ function validate(files: SourceFile[]) {
   if (appData && !appData.expo?.version) errors.push('app.json içinde uygulama sürümü eksik.');
   return { errors, packageData, appData };
 }
-function normalizeUrl(value: string) { return value.trim().replace(/\/+$/, ''); }
 
 export default function BuildCenter({ projects, root }: Props) {
   const [projectId, setProjectId] = useState('');
@@ -65,32 +63,12 @@ export default function BuildCenter({ projects, root }: Props) {
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<SourceFile[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
-  const [jobs, setJobs] = useState<RemoteJob[]>([]);
-  const [serverUrl, setServerUrl] = useState('');
-  const [token, setToken] = useState('');
-  const [connection, setConnection] = useState('Sunucu ayarlanmadı');
   const selected = projects.find(p => p.id === projectId);
 
   useEffect(() => {
     if (!projectId && projects.length) setProjectId(projects[0].id);
     if (projectId && !projects.some(p => p.id === projectId)) setProjectId(projects[0]?.id || '');
   }, [projects, projectId]);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const saved = await SecureStore.getItemAsync(CONFIG_KEY);
-        if (saved) {
-          const config = JSON.parse(saved);
-          setServerUrl(config.url || '');
-          setToken(config.token || '');
-          setConnection('Sunucu bilgileri güvenli depodan yüklendi');
-        }
-        const raw = await FileSystem.readAsStringAsync(BUILD_ROOT + 'history.json');
-        setJobs(JSON.parse(raw));
-      } catch {}
-    })();
-  }, []);
 
   const inspect = async () => {
     if (!selected) return;
@@ -106,112 +84,49 @@ export default function BuildCenter({ projects, root }: Props) {
 
   useEffect(() => { if (selected) inspect(); else { setFiles([]); setErrors([]); } }, [projectId]);
 
-  const saveConfig = async () => {
-    const url = normalizeUrl(serverUrl);
-    if (!/^https:\/\//i.test(url)) { Alert.alert('Adres hatalı', 'Güvenlik için derleme sunucusu HTTPS kullanmalı.'); return; }
-    if (token.trim().length < 32) { Alert.alert('Anahtar eksik', 'Sunucu anahtarı en az 32 karakter olmalı.'); return; }
-    try {
-      await SecureStore.setItemAsync(CONFIG_KEY, JSON.stringify({ url, token: token.trim() }));
-      setServerUrl(url); setConnection('Bağlantı bilgileri güvenli kaydedildi');
-      Alert.alert('Kaydedildi', 'Sunucu adresi ve erişim anahtarı cihazın güvenli depolamasına kaydedildi.');
-    } catch { Alert.alert('Kaydedilemedi', 'Güvenli depolama kullanılamadı.'); }
-  };
-
-  const request = async (path: string, init: RequestInit = {}) => {
-    const url = normalizeUrl(serverUrl);
-    if (!url || token.trim().length < 32) throw new Error('Önce derleme sunucusu adresini ve erişim anahtarını kaydet.');
-    const response = await fetch(url + path, { ...init, headers: { Authorization: 'Bearer ' + token.trim(), ...(init.headers || {}) } });
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data.error || 'Sunucu isteği başarısız: HTTP ' + response.status);
-    }
-    return response;
-  };
-
-  const testConnection = async () => {
-    setBusy(true);
-    try {
-      const response = await request('/health');
-      const data = await response.json();
-      setConnection(data.ok ? 'Sunucu bağlantısı başarılı' : 'Sunucu yanıtı beklenmiyor');
-      Alert.alert('Bağlantı başarılı', 'ATÖLYE360 derleme sunucusuna erişiliyor.');
-    } catch (error: any) { setConnection('Bağlantı kurulamadı'); Alert.alert('Bağlantı hatası', error.message); }
-    finally { setBusy(false); }
-  };
-
-  const prepareAndSubmit = async () => {
+  const exportLocalPackage = async () => {
     if (!selected) return;
     setBusy(true);
     try {
       const collected = await collect(root + selected.id + '/');
       const result = validate(collected);
       setFiles(collected); setErrors(result.errors);
-      if (result.errors.length) throw new Error(result.errors.join('\n'));
+      if (result.errors.length) throw new Error(result.errors.join('\\n'));
       const bytes = collected.reduce((sum, f) => sum + (f.encoding === 'base64' ? Math.floor(f.content.length * 3 / 4) : unescape(encodeURIComponent(f.content)).length), 0);
       if (bytes > MAX_BYTES) throw new Error('Derleme paketi 15 MB sınırını aşıyor.');
       const app = result.appData.expo;
-      const id = Date.now().toString(36);
       const body = {
-        format: 'ATOLYE360_BUILD_REQUEST_V1', id, createdAt: new Date().toISOString(),
-        project: { id: selected.id, name: selected.name }, target: 'android', profile,
+        format: 'ATOLYE360_BUILD_REQUEST_V1', id: Date.now().toString(36),
+        createdAt: new Date().toISOString(), project: { id: selected.id, name: selected.name },
+        target: 'android', profile,
         app: { name: app.name, slug: app.slug, version: app.version, package: app.android.package, versionCode: app.android.versionCode || null },
         runtime: { node: '20', packageManager: 'npm', framework: 'expo' }, files: collected
       };
-      const response = await request('/v1/builds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const remote = await response.json();
-      const job: RemoteJob = { id: remote.id, projectName: selected.name, profile, createdAt: new Date().toISOString(), status: remote.status || 'queued', files: collected.length };
-      const next = [job, ...jobs].slice(0,30);
-      setJobs(next);
-      await FileSystem.makeDirectoryAsync(BUILD_ROOT, { intermediates: true });
-      await FileSystem.writeAsStringAsync(BUILD_ROOT + 'history.json', JSON.stringify(next, null, 2));
-      Alert.alert('Derleme sunucuya gönderildi', 'İş numarası: ' + remote.id + '\nDurum: ' + job.status);
-    } catch (error: any) { Alert.alert('Derleme başlatılamadı', error?.message || 'Bilinmeyen hata.'); }
-    finally { setBusy(false); }
-  };
-
-  const refreshJob = async (job: RemoteJob) => {
-    setBusy(true);
-    try {
-      const response = await request('/v1/builds/' + job.id);
-      const remote = await response.json();
-      const updated = { ...job, status: remote.status, error: remote.error, artifactBytes: remote.artifactBytes };
-      const next = jobs.map(item => item.id === job.id ? updated : item);
-      setJobs(next);
-      await FileSystem.writeAsStringAsync(BUILD_ROOT + 'history.json', JSON.stringify(next, null, 2));
-      Alert.alert('Derleme durumu', remote.status === 'failed' ? (remote.error || 'Derleme başarısız.') : 'Durum: ' + remote.status);
-    } catch (error: any) { Alert.alert('Durum alınamadı', error.message); }
-    finally { setBusy(false); }
-  };
-
-  const downloadArtifact = async (job: RemoteJob) => {
-    setBusy(true);
-    try {
-      const url = normalizeUrl(serverUrl) + '/v1/builds/' + job.id + '/artifact';
-      const target = BUILD_ROOT + 'atolye360-' + job.id + (job.profile === 'apk' ? '.apk' : '.aab');
-      await FileSystem.makeDirectoryAsync(BUILD_ROOT, { intermediates: true });
-      const result = await FileSystem.downloadAsync(url, target, { headers: { Authorization: 'Bearer ' + token.trim() } });
-      if (result.status < 200 || result.status >= 300) throw new Error('Dosya indirilemedi: HTTP ' + result.status);
-      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(result.uri, { mimeType: job.profile === 'apk' ? 'application/vnd.android.package-archive' : 'application/octet-stream', dialogTitle: 'Derleme çıktısı' });
-      else Alert.alert('İndirildi', result.uri);
-    } catch (error: any) { Alert.alert('İndirme başarısız', error?.message || 'Bilinmeyen hata.'); }
+      const dir = (FileSystem.cacheDirectory || FileSystem.documentDirectory || '') + 'atolye360/';
+      await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+      const target = dir + 'ATOLYE360_BUILD_REQUEST.json';
+      await FileSystem.writeAsStringAsync(target, JSON.stringify(body));
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(target, { mimeType: 'application/json', dialogTitle: 'Yerel derleme paketini Termux ile paylaş' });
+      } else {
+        Alert.alert('Paket hazır', target);
+      }
+    } catch (error: any) { Alert.alert('Paket oluşturulamadı', error?.message || 'Bilinmeyen hata.'); }
     finally { setBusy(false); }
   };
 
   return (
     <View style={s.wrap}>
       <View style={s.hero}>
-        <Text style={s.eyebrow}>ATÖLYE360 · BUILD CENTER</Text>
-        <Text style={s.title}>Derleme merkezi</Text>
-        <Text style={s.body}>Kendi derleme sunucuna bağlan, projeyi gönder, APK/AAB durumunu takip et ve çıktıyı indir.</Text>
+        <Text style={s.eyebrow}>ATÖLYE360 · LOCAL BUILD</Text>
+        <Text style={s.title}>Yerel derleme merkezi</Text>
+        <Text style={s.body}>Hedefimiz: APK/AAB dosyasını kendi telefonunda üretmek. Bulut derleme sunucusu ve GitHub bağlantısı zorunlu değil.</Text>
       </View>
       <View style={s.card}>
-        <Text style={s.reportTitle}>Derleme sunucusu bağlantısı</Text>
-        <Text style={s.body}>HTTPS sunucu adresini ve yönetici tarafından verilen erişim anahtarını gir. Anahtar cihazın güvenli depolamasında tutulur.</Text>
-        <TextInput value={serverUrl} onChangeText={setServerUrl} placeholder="https://build.ornek.com" placeholderTextColor="#7890A5" autoCapitalize="none" keyboardType="url" style={s.input}/>
-        <TextInput value={token} onChangeText={setToken} placeholder="Sunucu erişim anahtarı" placeholderTextColor="#7890A5" autoCapitalize="none" secureTextEntry style={s.input}/>
-        <Pressable style={s.secondary} onPress={saveConfig}><Text style={s.primaryText}>Bağlantı bilgilerini güvenli kaydet</Text></Pressable>
-        <Pressable style={[s.primary,busy && s.disabled]} onPress={testConnection} disabled={busy}><Text style={s.primaryText}>Sunucu bağlantısını test et</Text></Pressable>
-        <Text style={s.status}>{connection}</Text>
+        <Text style={s.reportTitle}>Sunucusuz çalışma</Text>
+        <Text style={s.body}>Derleme paketi cihazında hazırlanır. Termux içindeki yerel derleme motoru Node.js, JDK ve Android SDK ile derlemeyi aynı telefonda yapar. Kaynak kod uzak sunucuya gönderilmez.</Text>
+        <Text style={s.status}>Yerel motor: İlk kurulum aşamasında</Text>
+        <Text style={s.body}>Şimdilik paket dışa aktarılır ve Termux'ta build-local/build.mjs komutuyla çalıştırılır. Otomatik uygulama-Termux bağlantısı sonraki aşamadır.</Text>
       </View>
       <View style={s.card}>
         <Text style={s.label}>Proje</Text>
@@ -227,24 +142,9 @@ export default function BuildCenter({ projects, root }: Props) {
           {errors.length ? errors.map((e,i)=><Text key={i} style={s.error}>• {e}</Text>) : <Text style={s.ok}>{files.length ? '✓ Temel yapı uygun görünüyor.' : 'Kontrol bekleniyor.'}</Text>}
           <Text style={s.body}>{files.length} kaynak dosyası tarandı.</Text>
         </View>
-        <Pressable style={[s.primary,(busy || !selected || errors.length > 0) && s.disabled]} onPress={prepareAndSubmit} disabled={busy || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>Sunucuya gönder ve derlemeyi başlat</Text>}</Pressable>
+        <Pressable style={[s.primary,(busy || !selected || errors.length > 0) && s.disabled]} onPress={exportLocalPackage} disabled={busy || !selected || errors.length > 0}>{busy ? <ActivityIndicator color="#FFF"/> : <Text style={s.primaryText}>Yerel derleme paketini dışa aktar</Text>}</Pressable>
       </View>
-      <View style={s.card}>
-        <Text style={s.reportTitle}>Derleme geçmişi · {jobs.length}</Text>
-        {jobs.map(job => <View key={job.id} style={s.job}>
-          <View style={{flex:1,gap:4}}>
-            <Text style={s.optionText}>{job.projectName} · {job.profile.toUpperCase()}</Text>
-            <Text style={s.body}>{new Date(job.createdAt).toLocaleString('tr-TR')} · {job.files} dosya · {job.status}</Text>
-            {job.error ? <Text style={s.error} numberOfLines={3}>{job.error}</Text> : null}
-            <View style={s.row}>
-              <Pressable style={s.smallButton} onPress={() => refreshJob(job)}><Text style={s.smallText}>Durumu yenile</Text></Pressable>
-              {job.status === 'succeeded' ? <Pressable style={s.smallButton} onPress={() => downloadArtifact(job)}><Text style={s.smallText}>Çıktıyı indir</Text></Pressable> : null}
-            </View>
-          </View>
-        </View>)}
-        {!jobs.length ? <Text style={s.body}>Henüz sunucuya gönderilmiş iş yok.</Text> : null}
-      </View>
-      <Text style={s.foot}>Not: Bu bağlantı doğrudan kendi sunucuna erişir. Sunucuyu yalnızca HTTPS arkasında ve izole bir ortamda çalıştır. Tek ortak yönetici anahtarını genel kullanıma açık uygulama dağıtımında kullanma; üretim için kullanıcı bazlı kısa ömürlü yetkilendirme gerekir. AAB için ayrıca güvenli imzalama kurulmalıdır.</Text>
+      <Text style={s.foot}>APK profili test amaçlı debug APK üretir. AAB için release imzalama ayrıca kurulmalıdır. Yerel derleme henüz telefonda doğrulanmadı; başarılı çıktı üretildiği iddia edilmez.</Text>
     </View>
   );
 }
