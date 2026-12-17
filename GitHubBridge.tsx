@@ -101,7 +101,7 @@ export default function GitHubBridge({ projects, root, db, onRefresh }: Props) {
         <TextInput value={repository} onChangeText={setRepository} autoCapitalize="none" autoCorrect={false} placeholder="kullanici/depo" placeholderTextColor="#7890A5" style={s.input}/>
         <Text style={s.label}>GitHub erişim anahtarı</Text>
         <TextInput value={token} onChangeText={setToken} autoCapitalize="none" autoCorrect={false} secureTextEntry placeholder="github_pat_…" placeholderTextColor="#7890A5" style={s.input}/>
-        <Text style={s.hint}>Fine-grained token kullan. Yalnızca bu depoya erişim ver; Contents için Read and write, Metadata için Read-only yeterlidir. Anahtar cihazın güvenli alanında saklanır ve sohbet mesajı olarak gönderilmez.</Text>
+        <Text style={s.hint}>Fine-grained token kullan. Yalnızca bu depoya erişim ver; Contents ve Pull requests için Read and write, Metadata için Read-only ver. Anahtar cihazın güvenli alanında saklanır ve sohbet mesajı olarak gönderilmez. Anahtar cihazın güvenli alanında saklanır ve sohbet mesajı olarak gönderilmez.</Text>
         <Pressable style={[s.primary, loading && { opacity: 0.6 }]} onPress={testAndSave} disabled={loading}>
           {loading ? <ActivityIndicator color="#FFFFFF"/> : <Text style={s.primaryText}>Bağlantıyı doğrula ve kaydet</Text>}
         </Pressable>
