@@ -39,7 +39,8 @@ class TermuxBridgeModule : Module() {
       File(dir, "build-request.json").writeText(requestJson)
       File(dir, "build.mjs").writeText(buildScript)
       File(dir, "build.log").writeText("")
-      File(dir, "build-status.json").writeText(JSONObject().put("status", "running").put("message", "Termux arka plan derlemesi başlatılıyor.").put("startedAt", System.currentTimeMillis()).toString())
+      val now = System.currentTimeMillis()
+      File(dir, "build-status.json").writeText(JSONObject().put("status", "running").put("message", "Termux arka plan derlemesi başlatılıyor.").put("startedAt", now).put("updatedAt", now).toString())
       val apk = File(dir, "ATOLYE360-latest.apk")
       if (!apk.exists()) apk.createNewFile()
 
@@ -75,9 +76,21 @@ class TermuxBridgeModule : Module() {
         try { JSONObject(statusFile.readText()) } catch (_: Exception) { JSONObject().put("status", "unknown") }
       } else JSONObject().put("status", "missing")
       val log = if (logFile.exists()) logFile.readText().takeLast(12000) else ""
+      val currentStatus = status.optString("status", "unknown")
+      val updatedAt = status.optLong("updatedAt", 0L)
+      val activeStatuses = setOf("running", "installing", "prebuild", "building")
+      val staleAfterMs = 90_000L
+      val isStale = activeStatuses.contains(currentStatus) && (updatedAt <= 0L || System.currentTimeMillis() - updatedAt > staleAfterMs)
+      if (isStale) {
+        status.put("status", "interrupted")
+          .put("message", "Derleme durumu 90 saniyedir yenilenmedi. Eski/takılı durum temizlendi; yeni derleme başlatılabilir.")
+          .put("updatedAt", System.currentTimeMillis())
+        statusFile.writeText(status.toString())
+      }
       mapOf(
         "status" to status.optString("status", "unknown"),
         "startedAt" to status.optLong("startedAt", 0L),
+        "updatedAt" to status.optLong("updatedAt", 0L),
         "message" to status.optString("message", ""),
         "log" to log
       )
