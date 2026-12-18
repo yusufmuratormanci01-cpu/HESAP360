@@ -1,41 +1,53 @@
-# ATÖLYE360 — Telefonda yerel Android derleme
+# ATÖLYE360 — Telefonda yerel APK derleme
 
-Bu yol, GitHub Actions veya uzak derleme sunucusuna proje kaynağı göndermeden çalışacak şekilde hazırlanmıştır. ATÖLYE360 derleme paketi oluşturur; Node.js/JDK/Android SDK/Gradle araçları ayrı Termux sürecinde çalışır.
+Bu akışta GitHub yalnızca ATÖLYE360 kaynak kodunu güncellemek ve kontrol etmek için kullanılır. Proje kaynakları APK derlemesi sırasında GitHub'a veya uzak derleme sunucusuna gönderilmez. Derleme aynı telefondaki Termux ortamında çalışır.
 
-## Ön koşullar
+## Gerekenler
 
-- Android için Termux (tercihen F-Droid veya resmi Termux GitHub sürümü)
-- Node.js 20 veya uyumlu LTS
-- JDK 17
-- Android SDK Platform 36
-- Android SDK Build Tools 36.0.0
-- Gradle'ın indirebildiği ağ bağlantısı ve yeterli boş depolama
-- Android SDK'nın Termux/cihaz mimarisiyle uyumlu olması
+- Termux (resmî F-Droid veya Termux GitHub sürümü)
+- Termux içinde Node.js 20+ ve JDK 17
+- Android SDK Platform 36 ve Build Tools 36.0.0
+- Termux deposundan gelen ARM64 `aapt2`, `aidl` ve `zipalign` araçları
+- Gradle bağımlılıklarını indirmek için internet ve yeterli boş depolama
 
-**Önemli cihaz uyumluluğu notu:** Google'ın standart Android command-line tools Linux dağıtımı x86_64 içindir. ARM64 Android/Termux üzerinde bu araç zincirinin doğrudan çalışacağı garanti edilmez. Bu nedenle SDK kurulumu ve gerçek APK derlemesi hedef telefonda denenmeden "telefon içi derleme çalışıyor" kabul edilmemelidir. Bu sürüm ön kontrol yapar; eksik/uyumsuz SDK'yı kendiliğinden kurmaz.
+## Bir defalık Termux hazırlığı
 
-## İlk kurulum
+Termux'u açıp şu komutları çalıştır:
 
-1. Termux'u aç.
-2. Android ortak depolama iznini ver: `termux-setup-storage`
-3. Node.js ve Java kur: `pkg update && pkg upgrade`, ardından `pkg install nodejs-lts openjdk-17`
-4. Android SDK Platform 36 ve Build Tools 36.0.0'ı cihazın mimarisiyle uyumlu bir SDK dağıtımından kur.
-5. SDK yolunu ayarla. Örnek: `export ANDROID_HOME="$HOME/android-sdk"` ve `export ANDROID_SDK_ROOT="$ANDROID_HOME"`
-6. Aşağıdaki kontrolleri çalıştır: `bash build-local/termux-preflight.sh`
+```sh
+termux-setup-storage
+pkg update && pkg upgrade
+pkg install nodejs-lts openjdk-17 aapt aapt2 aidl
+mkdir -p ~/.termux
+printf 'allow-external-apps=true\n' >> ~/.termux/termux.properties
+termux-reload-settings
+```
 
-## APK üretimi
+Ardından Android Ayarları > Uygulamalar > ATÖLYE360 > İzinler > Ek izinler bölümünden **Termux ortamında komut çalıştırma** iznini ver. ATÖLYE360 bu izni ve Termux kurulumunu denetler.
 
-1. ATÖLYE360 > Derleme Merkezi > projeyi seç.
-2. APK profilini seçip **Yerel APK derleme paketi oluştur** düğmesine bas.
-3. Oluşan `ATOLYE360_BUILD_REQUEST.json` dosyasını Termux'a aktar.
-4. Proje kaynak klasöründe şu komutu çalıştır: `npm run build:android -- /dosyanin/tam/yolu/ATOLYE360_BUILD_REQUEST.json`
-5. Başarılı APK, varsayılan olarak `~/storage/downloads/ATOLYE360` klasörüne kopyalanır.
-6. ATÖLYE360 > Derleme Merkezi > **APK dosyası seç ve içe aktar** ile APK'yı uygulamanın özel alanına al.
-7. **APK'yı paylaş / yüklemeye aktar** ile Android paket yükleyicisine ilet. Android, bilinmeyen kaynaklardan yükleme izni isteyebilir.
+Android SDK Platform 36 ve Build Tools 36.0.0'ı `$HOME/android-sdk` altında kur. SDK paketindeki x86 yardımcı programları doğrudan kullanılmaz; derleme motoru Termux'un ARM64 `aapt2`, `aidl` ve `zipalign` araçlarını ilgili SDK yollarına bağlar. `zipalign`, Termux `aapt` paketinden gelir. SDK yolunu Termux'ta tanımla:
 
-## Çıktı ve güvenlik
+```sh
+export ANDROID_HOME="$HOME/android-sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+```
 
-- APK profili test/debug APK üretir; Play Store dağıtımına uygun imzalı release APK değildir.
-- AAB profili release bundle üretir; Play Store için güvenli release keystore ve imzalama yapılandırması ayrıca gerekir.
-- Proje kaynakları bu akışta GitHub'a veya uzak build worker'a gönderilmez.
-- İlk gerçek cihaz derlemesi tamamlanana kadar ARM64/Termux uyumluluğu doğrulanmış sayılmaz.
+Kalıcı olması için bu iki satırı `~/.bashrc` dosyasına ekle.
+
+## ATÖLYE360 içinden APK üretimi
+
+1. ATÖLYE360 > Derleme Merkezi'nde projeyi seç.
+2. **ATÖLYE360 içinden APK derle** düğmesine bas.
+3. ATÖLYE360 derleme paketini `Download/ATOLYE360` klasörüne yazar ve Termux RunCommand servisini başlatır.
+4. Kaynaklar ve npm/Gradle çalışma dosyaları Termux'un özel alanında hazırlanır; böylece ortak depolamanın symlink kısıtları derlemeyi bozmaz.
+5. Derleme durumu ATÖLYE360 ekranında izlenir. Başarılı olursa APK uygulamanın özel alanına otomatik kopyalanır.
+
+## Cihaz mimarisi hakkında önemli sınır
+
+Google'ın SDK içindeki Linux `aapt2` dosyası ARM64 Android'de çalışmayabilir. Bu nedenle motor Termux'un yerel `aapt2` aracını doğrular, Gradle `android.aapt2FromMavenOverride` ayarını bu araca yönlendirir ve mevcut Termux `aidl`/`zipalign`/`split-select` araçlarını SDK Build Tools klasörüne bağlar. Yerel araçlar eksikse derleme hata verir. Gerçek telefonda başarılı APK alınana kadar özellik tamamlanmış sayılmaz.
+
+## Güvenlik ve çıktı
+
+- Termux'un `allow-external-apps=true` ayarı, izin verdiğin uygulamaların Termux'ta komut çalıştırabilmesini sağlar. Bu izni yalnızca güvendiğin uygulamalara ver.
+- Bu ilk yerel akış debug/test APK üretir; Play Store için imzalı release APK/AAB ve güvenli anahtar yönetimi ayrıca gerekir.
+- APK, `Download/ATOLYE360/ATOLYE360-latest.apk` konumunda hazırlanır ve başarılı derleme sonrası ATÖLYE360'ın özel alanına kopyalanır.

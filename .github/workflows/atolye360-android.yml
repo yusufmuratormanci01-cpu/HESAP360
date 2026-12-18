@@ -1,28 +1,43 @@
-name: Build ATOLYE360 Android APK and AAB
+name: ATÖLYE360 Update APK (not project APK builds)
+# Revalidate local Termux bridge Android module configuration
+
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - atolye360-v1.0.1-local-apk-output
+    paths:
+      - '.github/workflows/atolye360-android.yml'
   push:
+    branches:
+      - atolye360-local-termux-build-v1.3.1
+      - atolye360-v1.0.1-local-apk-output
     paths:
       - '**/*.tsx'
       - '**/*.ts'
+      - '**/*.kt'
       - '**/*.js'
-      - '**/*.jsx'
-      - '**/*.mjs'
-      - 'package-lock.json'
-      - 'App.tsx'
-      - 'BuildCenter.tsx'
-      - 'app.json'
+      - '**/*.gradle'
+      - '**/*.properties'
+      - '**/*.json'
       - 'package.json'
-      - 'tsconfig.json'
-      - 'README.md'
+      - 'app.json'
+      - 'modules/**'
+      - 'plugins/**'
       - 'build-local/**'
       - '.github/workflows/atolye360-android.yml'
+
 concurrency:
-  group: atolye360-android-${{ github.ref }}
+  group: atolye360-update-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
-  build:
+  update-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,32 +47,47 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: TypeScript compile check
+      - name: TypeScript validation
         run: npm run typecheck
+      - name: Validate Expo configuration
+        run: npx expo config --type public
       - name: Check local build engine syntax
         run: node --check build-local/build.mjs
-      - name: Validate Expo project
-        run: npx expo-doctor
-      - name: Generate native Android project
-        run: npx expo prebuild --platform android --no-install
-      - name: Build standalone release APK and AAB
-        working-directory: android
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --no-install --non-interactive
+      - name: Remove Foojay resolver and verify generated Gradle settings
         run: |
-          chmod +x ./gradlew
-          ./gradlew assembleRelease bundleRelease --no-daemon
-      - name: Upload standalone APK
+          sed -i '/foojay-resolver-convention/d' android/settings.gradle
+          if grep -q 'foojay-resolver-convention' android/settings.gradle; then
+            echo "Foojay resolver still exists in generated settings.gradle"
+            exit 1
+          fi
+          echo "Verified generated Gradle settings:"
+          cat android/settings.gradle
+      - name: Build ATÖLYE360 update APK (retry transient Maven rate limits)
+        working-directory: android
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4; do
+            echo "Gradle build attempt $attempt/4"
+            if ./gradlew :app:assembleRelease --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              sleep $((attempt * 20))
+            fi
+          done
+          echo "Gradle build failed after 4 attempts."
+          exit 1
+      - name: Upload ATÖLYE360 update APK
         uses: actions/upload-artifact@v4
         with:
-          name: ATOLYE360-1.0.1-APK
+          name: ATOLYE360-v1.4.4-TERMUX-NDK-ARM64-UPDATE-APK
           path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 30
-      - name: Upload Android App Bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: ATOLYE360-1.0.1-AAB
-          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 30

@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+android {
+  namespace 'expo.modules.termuxbridge'
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+group = 'expo.modules.termuxbridge'
+version = '1.0.0'
