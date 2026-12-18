@@ -163,6 +163,27 @@ try {
   let appGradleText = await fs.readFile(appGradlePath, 'utf8');
   let rootGradleText = await fs.readFile(rootGradlePath, 'utf8');
 
+  // React Native's version catalog can trigger SDK Manager to reinstall its
+  // default NDK (27.x), even when local.properties points at the ARM64 NDK.
+  // Pin the catalog and app module before Gradle is allowed to start.
+  const versionCatalogPath = path.join(root, 'node_modules', 'react-native', 'gradle', 'libs.versions.toml');
+  let versionCatalogText = await fs.readFile(versionCatalogPath, 'utf8');
+  if (/^ndkVersion\\s*=.*$/m.test(versionCatalogText)) {
+    versionCatalogText = versionCatalogText.replace(/^ndkVersion\\s*=.*$/m, 'ndkVersion = "' + ndkVersion + '"');
+  } else {
+    throw new Error('React Native sürüm kataloğunda ndkVersion bulunamadı.');
+  }
+  await fs.writeFile(versionCatalogPath, versionCatalogText);
+
+  // App module may contain a literal NDK version rather than using the root
+  // extra property. Normalize either form to the verified ARM64 NDK.
+  if (/ndkVersion\\s+rootProject\\.ext\\.ndkVersion/.test(appGradleText)) {
+    appGradleText = appGradleText.replace(/ndkVersion\\s+rootProject\\.ext\\.ndkVersion/g, 'ndkVersion "' + ndkVersion + '"');
+  } else if (/ndkVersion\\s+['"][^'"]+['"]/.test(appGradleText)) {
+    appGradleText = appGradleText.replace(/ndkVersion\\s+['"][^'"]+['"]/g, 'ndkVersion "' + ndkVersion + '"');
+  }
+  await fs.writeFile(appGradlePath, appGradleText);
+
   // Expo's generated root build.gradle owns rootProject.ext.ndkVersion.
   const ndkAssignment = /\bndkVersion\s*=\s*['"][^'"]+['"]/;
   if (ndkAssignment.test(rootGradleText)) {
@@ -171,6 +192,13 @@ try {
     const extBlock = /ext\s*\{/;
     if (!extBlock.test(rootGradleText)) throw new Error('Gradle kök dosyasında ext bloğu bulunamadı; NDK sürümü güvenle sabitlenemedi.');
     rootGradleText = rootGradleText.replace(extBlock, "ext {\n        ndkVersion = '" + ndkVersion + "'");
+  }
+  // Expo modules core reads rootProject.ext.ndkPath directly. Point it
+  // at the ARM64-host NDK instead of relying on legacy ndk.dir discovery.
+  if (/ndkPath\\s*=/.test(rootGradleText)) {
+    rootGradleText = rootGradleText.replace(/ndkPath\\s*=\\s*[^\\n]+/, "ndkPath = '" + ndkDir + "'");
+  } else {
+    rootGradleText = rootGradleText.replace(/ext\\s*\\{/, "ext {\\n        ndkPath = '" + ndkDir + "'");
   }
   await fs.writeFile(rootGradlePath, rootGradleText);
 
